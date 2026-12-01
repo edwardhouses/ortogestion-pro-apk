@@ -1024,21 +1024,30 @@ tr:hover td{background:#f8fafc}
 <!-- MODAL PAR -->
 <div class="modal hidden" id="modal-par">
   <div class="modal-box" style="max-width:560px">
-    <div class="modal-head"><h3>Registrar PAR simplificado</h3><button class="btn-icon" id="cerrar-par">×</button></div>
+    <div class="modal-head"><h3>Registrar UK-PAR (11 componentes)</h3><button class="btn-icon" id="cerrar-par">×</button></div>
     <div class="modal-body">
       <form id="form-par">
         <div class="form-grid">
           <div class="campo"><label>Fecha</label><input type="date" name="fecha" required></div>
           <div class="campo"><label>Fase</label><select name="fase"><option value="inicial">Inicial</option><option value="progreso">Progreso</option><option value="final">Final</option></select></div>
-          <div class="campo"><label>Apiñamiento sup. (0-5)</label><input type="text" inputmode="decimal" min="0" max="5" name="crowdSup" required></div>
-          <div class="campo"><label>Apiñamiento inf. (0-5)</label><input type="text" inputmode="decimal" min="0" max="5" name="crowdInf" required></div>
-          <div class="campo"><label>Overjet / reverse overjet (0-9)</label><input type="text" inputmode="decimal" min="0" max="9" name="oj" required></div>
-          <div class="campo"><label>Overbite / open bite (0-4)</label><input type="text" inputmode="decimal" min="0" max="4" name="ob" required></div>
-          <div class="campo"><label>Desviación línea media (0-2)</label><input type="text" inputmode="decimal" min="0" max="2" name="mid" required></div>
-          <div class="campo"><label>Oclusión bucal (0-14; suma derecha + izquierda)</label><input type="text" inputmode="decimal" min="0" max="14" name="bucal" required></div>
+          <div class="campo"><label>Segmento anterior superior (0–5)</label><input type="text" inputmode="numeric" name="crowdSup" required></div>
+          <div class="campo"><label>Segmento anterior inferior (0–5)</label><input type="text" inputmode="numeric" name="crowdInf" required></div>
+          <div class="campo"><label>Componente horizontal</label><select name="ojType"><option value="overjet">Overjet positivo</option><option value="crossbite">Mordida cruzada anterior</option></select></div>
+          <div class="campo"><label>Puntuación horizontal (0–4)</label><input type="text" inputmode="numeric" name="oj" required></div>
+          <div class="campo"><label>Componente vertical anterior</label><select name="obType"><option value="overbite">Overbite</option><option value="openbite">Open bite</option></select></div>
+          <div class="campo"><label>Puntuación vertical (0–3 overbite; 0–4 open bite)</label><input type="text" inputmode="numeric" name="ob" required></div>
+          <div class="campo"><label>Línea media (0–2)</label><input type="text" inputmode="numeric" name="mid" required></div>
+          <div class="campo full"><strong>Oclusión bucal derecha</strong></div>
+          <div class="campo"><label>Sagital derecha (0–2)</label><input type="text" inputmode="numeric" name="bucalAPD" required></div>
+          <div class="campo"><label>Vertical derecha (0–1)</label><input type="text" inputmode="numeric" name="bucalVD" required></div>
+          <div class="campo"><label>Transversal derecha (0–4)</label><input type="text" inputmode="numeric" name="bucalTD" required></div>
+          <div class="campo full"><strong>Oclusión bucal izquierda</strong></div>
+          <div class="campo"><label>Sagital izquierda (0–2)</label><input type="text" inputmode="numeric" name="bucalAPI" required></div>
+          <div class="campo"><label>Vertical izquierda (0–1)</label><input type="text" inputmode="numeric" name="bucalVI" required></div>
+          <div class="campo"><label>Transversal izquierda (0–4)</label><input type="text" inputmode="numeric" name="bucalTI" required></div>
         </div>
-        <div class="clinical-inline-note">Puntuación UK-PAR simplificada: apiñamiento 0–5 por arcada; overjet/reverse overjet 0–9; overbite/open bite 0–4; línea media 0–2; oclusión bucal 0–14 como suma de ambos lados. Aplicar la hoja de puntuación y registrar por separado las medidas clínicas cuando corresponda. La reducción porcentual solo se calcula con un PAR inicial válido.</div>
-        <div class="form-actions"><button type="button" class="btn btn-ghost" id="cancel-par">Cerrar</button><button type="submit" class="btn btn-primary">Guardar PAR</button></div>
+        <div class="clinical-inline-note">UK-PAR: 11 componentes ponderados. Segmentos anteriores 0–5 por arcada; oclusión bucal por lado: sagital 0–2, vertical 0–1 y transversal 0–4; overjet o mordida cruzada anterior 0–4; overbite 0–3 u open bite 0–4; línea media 0–2. El componente horizontal y el vertical registran la categoría aplicable, no se suman entre alternativas. Registrar las puntuaciones desde modelos/hoja PAR calibrada. El porcentaje de reducción se calcula frente a un PAR inicial válido; no sustituye la evaluación clínica.</div>
+        <div class="form-actions"><button type="button" class="btn btn-ghost" id="cancel-par">Cerrar</button><button type="submit" class="btn btn-primary">Guardar UK-PAR</button></div>
       </form>
     </div>
   </div>
@@ -3014,7 +3023,7 @@ function initEvents(){
   document.getElementById('btn-nuevo-par').addEventListener('click',()=>{if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}document.getElementById('form-par').reset();document.getElementById('form-par').fecha.value=new Date().toISOString().slice(0,10);document.getElementById('modal-par').classList.remove('hidden');});
   document.getElementById('cerrar-par').addEventListener('click',()=>document.getElementById('modal-par').classList.add('hidden'));
   document.getElementById('cancel-par').addEventListener('click',()=>document.getElementById('modal-par').classList.add('hidden'));
-  document.getElementById('form-par').addEventListener('submit',async e=>{e.preventDefault();if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const p=getP(currentId);if(!p)return;const f=e.target;const par={};const ranges={crowdSup:[0,5],crowdInf:[0,5],oj:[0,9],ob:[0,4],mid:[0,2],bucal:[0,14]};for(const [key,[min,max]] of Object.entries(ranges)){const value=Number(f[key].value);if(!Number.isInteger(value)||value<min||value>max){showAppAlert('El componente '+key+' debe ser un entero entre '+min+' y '+max+'. No se guardó el PAR.');return;}par[key]=value;}const total=calcPAR(par);p.resultados=p.resultados||[];const beforeResults=JSON.parse(JSON.stringify(p.resultados));const parRecord={id:uid(),tipo:'par',fecha:f.fecha.value,fase:f.fase.value,total,scoreVersion:'UK-PAR-simplificado-v2',components:par,detalle:`apiñamiento ${par.crowdSup}/${par.crowdInf}, OJ/reverse ${par.oj}, OB/open ${par.ob}, LM ${par.mid}, bucal bilateral ${par.bucal}`};p.resultados.push(parRecord);await appendAuditChange('nuevo_par',p.id,'resultado_PAR',parRecord.id,beforeResults,p.resultados,{total});await save();document.getElementById('modal-par').classList.add('hidden');openFicha(p.id);});
+  document.getElementById('form-par').addEventListener('submit',async e=>{e.preventDefault();if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const p=getP(currentId);if(!p)return;const f=e.target;const par={};const ranges={crowdSup:[0,5],crowdInf:[0,5],oj:[0,4],ob:[0,4],mid:[0,2],bucalAPD:[0,2],bucalVD:[0,1],bucalTD:[0,4],bucalAPI:[0,2],bucalVI:[0,1],bucalTI:[0,4]};for(const [key,[min,max]] of Object.entries(ranges)){const value=Number(f[key].value);if(!Number.isInteger(value)||value<min||value>max){showAppAlert('El componente '+key+' debe ser un entero entre '+min+' y '+max+'. No se guardó el UK-PAR.');return;}par[key]=value;}if(f.obType.value==='overbite'&&par.ob>3){showAppAlert('La puntuación de overbite debe estar entre 0 y 3; para open bite selecciona esa categoría.');return;}const bucal=par.bucalAPD+par.bucalVD+par.bucalTD+par.bucalAPI+par.bucalVI+par.bucalTI;Object.assign(par,{bucal,ojType:f.ojType.value,obType:f.obType.value});const total=calcPAR(par);p.resultados=p.resultados||[];const beforeResults=JSON.parse(JSON.stringify(p.resultados));const parRecord={id:uid(),tipo:'par',fecha:f.fecha.value,fase:f.fase.value,total,scoreVersion:'UK-PAR-11-components-v3',components:par,detalle:`segmentos anteriores ${par.crowdSup}/${par.crowdInf}; horizontal ${par.ojType} ${par.oj}; vertical ${par.obType} ${par.ob}; línea media ${par.mid}; bucal derecha AP/V/T ${par.bucalAPD}/${par.bucalVD}/${par.bucalTD}; izquierda ${par.bucalAPI}/${par.bucalVI}/${par.bucalTI}; total bucal ${bucal}`};p.resultados.push(parRecord);await appendAuditChange('nuevo_par',p.id,'resultado_PAR',parRecord.id,beforeResults,p.resultados,{total});await save();document.getElementById('modal-par').classList.add('hidden');openFicha(p.id);});
   // ABO
   document.getElementById('btn-nuevo-abo').addEventListener('click',()=>{if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}document.getElementById('form-abo').reset();document.getElementById('form-abo').fecha.value=new Date().toISOString().slice(0,10);document.getElementById('modal-abo').classList.remove('hidden');});
   document.getElementById('cerrar-abo').addEventListener('click',()=>document.getElementById('modal-abo').classList.add('hidden'));
