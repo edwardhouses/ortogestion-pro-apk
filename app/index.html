@@ -1612,7 +1612,7 @@ async function verifyAuditChain(){const chain=getAuditChain();let prev='0'.repea
 /* Config */
 const DEFAULT_CONFIG={diasActivo:75,diasRetencion:180,mesesMax:60,zUmbral:2.0};
 function loadConfig(){try{const c=JSON.parse(SafeStorage.getItem(CONFIG_KEY)||'null');return{...DEFAULT_CONFIG,...(c||{})};}catch(e){return{...DEFAULT_CONFIG};}}
-function saveConfig(c){SafeStorage.setItem(CONFIG_KEY,JSON.stringify(c));}
+function saveConfig(c){if(!SafeStorage.setItem(CONFIG_KEY,JSON.stringify(c)))throw new Error('No se pudo guardar la configuración cifrada. No se confirmó el cambio.');}
 let CONFIG=loadConfig();
 
 /* Normas */
