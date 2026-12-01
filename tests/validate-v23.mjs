@@ -25,6 +25,9 @@ assert.match(html, /La apertura de IndexedDB está bloqueada/, 'blocked IndexedD
 assert.match(html, /colección de imágenes del paciente/i, 'image collections must be validated before persistence');
 assert.match(html, /Identificador de imagen duplicado en el paciente/, 'duplicate image IDs must be rejected to prevent encrypted blob collisions');
 assert.match(html, /no contiene datos ni referencia cifrada/, 'image records without payload or encrypted blob reference must be rejected');
+const fallbackSave = html.slice(html.indexOf("async function saveData"), html.indexOf("async function save()"));
+assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("SafeStorage.setItem(STORAGE+'_image_index'"), 'fallback image index must update only after the main snapshot commits');
+assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("for(const ref of prior)"), 'obsolete encrypted images must not be deleted before the main snapshot commits');
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
