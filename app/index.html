@@ -1703,6 +1703,40 @@ function moyersEstimate(sum,sex,arch,percentile){
 
 function ageOnDate(nac,fecha){if(!nac)return null;const b=new Date(nac+'T00:00:00');const t=fecha?new Date(fecha+'T00:00:00'):new Date();let a=t.getFullYear()-b.getFullYear();const m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a;}
 
+const FDI_MOYERS_INCISORS=[31,32,41,42];
+const FDI_BOLTON_UPPER_12=[16,15,14,13,12,11,21,22,23,24,25,26];
+const FDI_BOLTON_LOWER_12=[46,45,44,43,42,41,31,32,33,34,35,36];
+const FDI_BOLTON_UPPER_6=[13,12,11,21,22,23];
+const FDI_BOLTON_LOWER_6=[43,42,41,31,32,33];
+function deriveDentalMeasurementSums(patient){
+  const p=patient||{},records=Array.isArray(p.clinicalRecords?.dental)?p.clinicalRecords.dental:[];
+  const latestState=new Map(),latestMD=new Map();
+  records.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(record=>{
+    const d=record.data||{},tooth=String(record.tooth||d.tooth||'');
+    if(!/^(1[1-8]|2[1-8]|3[1-8]|4[1-8])$/.test(tooth))return;
+    latestState.set(tooth,{status:String(d.status||''),date:String(record.date||'')});
+    if(d.status==='Erupcionado'&&d.mesiodistal!==''&&d.mesiodistal!=null){
+      const value=Number(String(d.mesiodistal).trim().replace(',','.'));
+      if(Number.isFinite(value)&&value>0&&value<=20)latestMD.set(tooth,{value,date:String(record.date||''),recordId:record.id||null});
+    }
+  });
+  const sum=teeth=>{
+    const missing=[],used=[];
+    teeth.forEach(id=>{
+      const tooth=String(id),state=latestState.get(tooth),measurement=latestMD.get(tooth),odo=p.odontograma&&p.odontograma[tooth];
+      if((odo&&odo!=='presente')||!state||state.status!=='Erupcionado'||!measurement){missing.push(id);return;}
+      used.push({tooth:id,value:measurement.value,date:measurement.date,recordId:measurement.recordId});
+    });
+    return {ok:missing.length===0,sum:missing.length?null:+used.reduce((a,x)=>a+x.value,0).toFixed(1),missing,used,measurementIds:used.map(x=>x.recordId).filter(Boolean)};
+  };
+  return {
+    incisorSum:sum(FDI_MOYERS_INCISORS),
+    boltonUpper12:sum(FDI_BOLTON_UPPER_12),
+    boltonLower12:sum(FDI_BOLTON_LOWER_12),
+    boltonUpper6:sum(FDI_BOLTON_UPPER_6),
+    boltonLower6:sum(FDI_BOLTON_LOWER_6)
+  };
+}
 function calcOrto(f,patient){
   const out=[];const num=k=>{const el=f[k];if(!el)return null;const v=el.value;if(v===''||v===null||v===undefined)return null;const n=Number(String(v).trim().replace(',','.'));return Number.isFinite(n)?n:null;};
   const p=patient||getP(currentId)||{};
