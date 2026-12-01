@@ -91,6 +91,7 @@ assert.match(html, /478 adolescentes de Córdoba/);
 assert.match(html, /tabla local estimaba mayores anchos que Moyers/);
 assert.match(html, /Tanaka-Johnston/);
 assert.match(html, /Moyers \$\{moyPercentile\}/);
+assert.match(html, /no es un valor tabulado directamente/);
 
 // Integration test: the clinical calculator must persist the selected side and
 // calculate discrepancies against one quadrant's available space.
