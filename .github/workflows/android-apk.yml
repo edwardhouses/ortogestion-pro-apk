@@ -52,6 +52,8 @@ jobs:
           mkdir -p "$ROOT/app/src/main/assets/www"
           cp app/index.html "$ROOT/app/src/main/assets/www/index.html"
           cmp -s app/index.html "$ROOT/app/src/main/assets/www/index.html"
+          # Replace the legacy wrapper's Moyers test with the audited v2.3 policy test.
+          cp tests/moyers-v23.test.cjs "$ROOT/tests/moyers.test.cjs"
           python3 native/android/harden_android.py "$ROOT"
           python3 native/android/test_hardening.py "$ROOT"
           bash tests/android-v23-static.sh "$ROOT"
