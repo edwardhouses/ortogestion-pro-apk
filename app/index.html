@@ -748,9 +748,9 @@ tr:hover td{background:#f8fafc}
               <div class="campo"><label>Próxima cita</label><input type="date" name="proxima"></div>
               <div class="campo"><label>Último control</label><input type="date" name="ultimocontrol"></div>
               <div class="campo"><label>Pago pendiente</label><input type="text" inputmode="decimal" step="0.01" min="0" name="pago"></div>
-              <div class="campo"><label>Escuela por defecto</label><select name="escuela"><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
-              <div class="campo"><label>Biotipo facial</label><select name="biotipo"><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
-              <div class="campo"><label>Dentición</label><select name="denticion"><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
+              <div class="campo"><label>Escuela por defecto</label><select name="escuela"><option value="">Seleccionar escuela</option><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
+              <div class="campo"><label>Biotipo facial</label><select name="biotipo"><option value="">Seleccionar biotipo</option><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
+              <div class="campo"><label>Dentición</label><select name="denticion"><option value="">Seleccionar dentición</option><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
               <div class="campo"><label>CVM</label><select name="cvm"><option value="">—</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option><option value="6">VI</option></select></div>
               <div class="campo full"><label>Diagnóstico</label><textarea name="diagnostico" rows="2"></textarea></div>
 
@@ -925,8 +925,8 @@ tr:hover td{background:#f8fafc}
           <div class="campo"><label>Fase</label><select name="fase"><option value="inicial">Inicial</option><option value="progreso">Progreso</option><option value="final">Final</option><option value="post">Post-retención</option></select></div>
           <div class="campo"><label>Movimiento / mecánica evaluada (opcional)</label><select name="movimiento"><option value="">No especificado</option><option value="retraccion">Retracción</option><option value="proclinacion">Proclinación</option><option value="intrusion">Intrusión</option><option value="extrusion">Extrusión</option><option value="expansion">Expansión</option><option value="alineacion">Alineación / nivelación</option><option value="otro">Otro</option></select></div>
           <div class="campo"><label>Tipo</label><select name="tipo"><option value="cefalometrico">Cefalométrico</option><option value="dental">Dental / Modelos</option><option value="fotografico">Fotográfico</option><option value="otro">Otro</option></select></div>
-          <div class="campo"><label>Escuela</label><select name="escuela"><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
-          <div class="campo"><label>Biotipo</label><select name="biotipo"><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
+          <div class="campo"><label>Escuela</label><select name="escuela"><option value="">Seleccionar escuela</option><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
+          <div class="campo"><label>Biotipo</label><select name="biotipo"><option value="">Seleccionar biotipo</option><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
           <div class="campo"><label>Operador</label><input type="text" name="operador"></div>
 
           <div class="form-section">Parámetros universales</div>
@@ -970,7 +970,7 @@ tr:hover td{background:#f8fafc}
           <div class="campo"><label>Σ 6 inf. anteriores (3-3)</label><input type="text" inputmode="decimal" step="0.1" name="bi6" data-min="20" data-max="55"></div>
 
           <div class="form-section">Predicción de espacio</div>
-          <div class="campo"><label>Dentición</label><select name="denticion"><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
+          <div class="campo"><label>Dentición</label><select name="denticion"><option value="">Seleccionar dentición</option><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
           <div class="campo"><label>Σ 4 incisivos inferiores permanentes (mm)</label><input type="text" inputmode="decimal" step="0.1" name="inc" data-min="15" data-max="35"></div>
           <div class="campo"><label>Sexo para tabla Moyers</label><select name="moySexo"><option value="">Seleccionar</option><option value="F">Femenino</option><option value="M">Masculino</option></select></div>
           <div class="campo"><label>Percentil Moyers</label><select name="moyPercentil"><option value="75">75.º (uso clínico habitual)</option><option value="50">50.º</option><option value="95">95.º</option></select></div>
@@ -1696,12 +1696,12 @@ function ageOnDate(nac,fecha){if(!nac)return null;const b=new Date(nac+'T00:00:0
 function calcOrto(f,patient){
   const out=[];const num=k=>{const el=f[k];if(!el)return null;const v=el.value;if(v===''||v===null||v===undefined)return null;const n=Number(String(v).trim().replace(',','.'));return Number.isFinite(n)?n:null;};
   const p=patient||getP(currentId)||{};
-  const escuela=(f.escuela&&f.escuela.value)||p.escuela||'steiner';
-  const biotipo=(f.biotipo&&f.biotipo.value)||p.biotipo||'Mesofacial';
+  const escuela=(f.escuela&&f.escuela.value)||p.escuela||'';
+  const biotipo=(f.biotipo&&f.biotipo.value)||p.biotipo||'';
   const fecha=(f.fecha&&f.fecha.value)||new Date().toISOString().slice(0,10);
-  const denticion=(f.denticion&&f.denticion.value)||p.denticion||'permanente';
+  const denticion=(f.denticion&&f.denticion.value)||p.denticion||'';
   const age=ageOnDate(p.nacimiento,fecha);
-  const norms=normsForSchool(escuela);const ajuste=AJUSTE_BIOTIPO[biotipo]||{};const normSnapshot={version:NORM_VERSION,school:escuela,status:'provisional-unstratified',bibliographyStatus:'source-verification-pending',variables:{}};['overjet','overbite','wits'].forEach(k=>{const nm=NORMAS_UNIVERSAL[k];if(nm)normSnapshot.variables[k]={mean:nm.mean,sd:nm.sd,unit:nm.unit,plane:nm.plane,sourceStatus:'pending'};});Object.keys(norms).forEach(k=>{const nm=norms[k];normSnapshot.variables[k]={mean:nm.mean,sd:nm.sd,unit:nm.unit,plane:nm.plane,sourceStatus:'pending'};});
+  const norms=escuela?normsForSchool(escuela):{};const ajuste=AJUSTE_BIOTIPO[biotipo]||{};const normSnapshot={version:NORM_VERSION,school:escuela,status:'provisional-unstratified',bibliographyStatus:'source-verification-pending',variables:{}};['overjet','overbite','wits'].forEach(k=>{const nm=NORMAS_UNIVERSAL[k];if(nm)normSnapshot.variables[k]={mean:nm.mean,sd:nm.sd,unit:nm.unit,plane:nm.plane,sourceStatus:'pending'};});Object.keys(norms).forEach(k=>{const nm=norms[k];normSnapshot.variables[k]={mean:nm.mean,sd:nm.sd,unit:nm.unit,plane:nm.plane,sourceStatus:'pending'};});
   ['overjet','overbite','wits'].forEach(k=>{const v=num(k);if(v==null)return;const nm=NORMAS_UNIVERSAL[k];out.push(`<b>${nm.label}:</b> ${v}${nm.unit} · referencia provisional ${nm.mean}±${nm.sd} (fuente pendiente; sin puntuación Z ni semáforo)`);});
   Object.keys(norms).forEach(k=>{const v=num(k);if(v==null)return;const nm=norms[k];out.push(`<b>${nm.label}:</b> ${v}${nm.unit} · referencia provisional ${nm.mean}±${nm.sd} (fuente pendiente; sin puntuación Z ni semáforo)`);});
   const r={normSnapshot};const bs12=num('bs12'),bi12=num('bi12'),bs6=num('bs6'),bi6=num('bi6');const snaV=num('sna'),snbV=num('snb'),anbV=num('anb');if(snaV!=null&&snbV!=null){const derivedAnb=+(snaV-snbV).toFixed(1);r.anbDerivado=derivedAnb;if(anbV!=null&&Math.abs(anbV-derivedAnb)>0.5){r.anbIncoherente=true;out.push(`<b style="color:#b91c1c">⚠ ANB inconsistente:</b> SNA − SNB = ${derivedAnb}°, pero se introdujo ${anbV}°. Corrige el dato antes de guardar.`);}else if(anbV==null)out.push(`<b>ANB derivado:</b> ${derivedAnb}° (SNA − SNB; confirmar trazado).`);}
@@ -2070,7 +2070,7 @@ function renderMeds(p){const c=document.getElementById('lista-mediciones');const
 function renderSemaforo(p){
   const c=document.getElementById('semaforoContent');
   const last=(p.mediciones||[]).slice().sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')))[0]||null;
-  const norms=normsForSchool(p.escuela||'steiner');
+  const norms=p.escuela?normsForSchool(p.escuela):{};
   const dominios={
     esqueletico:{label:'Esquelético',items:[]},dental:{label:'Dental',items:[]},
     periodontal:{label:'Periodontal',items:[]},biomecanico:{label:'Biomecánico',items:[]},
@@ -2998,7 +2998,7 @@ function initEvents(){
   document.getElementById('clinicalModuleForm').addEventListener('submit',e=>{if(e.target&&e.target.id==='clinicalDynamicForm'){e.preventDefault();saveClinicalRecord(e.target).catch(err=>showAppAlert('No se pudo guardar el registro: '+err.message));}});
   document.getElementById('referenceContext').addEventListener('submit',e=>{if(e.target&&e.target.id==='referenceContextForm'){e.preventDefault();saveReferenceContext(e.target).catch(err=>showAppAlert('No se pudo guardar el contexto: '+err.message));}});
   // Medición
-  document.getElementById('btn-nueva-med').addEventListener('click',()=>{if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const f=document.getElementById('form-med');f.reset();f.fecha.value=new Date().toISOString().slice(0,10);const p=getP(currentId);if(p){if(f.escuela)f.escuela.value=p.escuela||'steiner';if(f.biotipo)f.biotipo.value=p.biotipo||'Mesofacial';if(f.denticion)f.denticion.value=p.denticion||'permanente';if(f.moySexo)f.moySexo.value=p.sexo||'';if(f.moyPercentil)f.moyPercentil.value='75';if(f.operador)f.operador.value=currentUser.user;}document.getElementById('calc-out').innerHTML='Introduce valores.';document.getElementById('modal-med').classList.remove('hidden');});
+  document.getElementById('btn-nueva-med').addEventListener('click',()=>{if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const f=document.getElementById('form-med');f.reset();f.fecha.value=new Date().toISOString().slice(0,10);const p=getP(currentId);if(p){if(f.escuela)f.escuela.value=p.escuela||'';if(f.biotipo)f.biotipo.value=p.biotipo||'';if(f.denticion)f.denticion.value=p.denticion||'';if(f.moySexo)f.moySexo.value=p.sexo||'';if(f.moyPercentil)f.moyPercentil.value='75';if(f.operador)f.operador.value=currentUser.user;}document.getElementById('calc-out').innerHTML='Introduce valores.';document.getElementById('modal-med').classList.remove('hidden');});
   document.getElementById('cerrar-med').addEventListener('click',()=>document.getElementById('modal-med').classList.add('hidden'));
   document.getElementById('cancel-med').addEventListener('click',()=>document.getElementById('modal-med').classList.add('hidden'));
   document.addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='form-med'){const calc=calcOrto(f,currentId?getP(currentId):null);document.getElementById('calc-out').innerHTML=calc.html;}});
