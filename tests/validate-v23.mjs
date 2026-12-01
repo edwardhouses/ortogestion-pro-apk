@@ -45,6 +45,7 @@ assert.match(html, /supuración registrada/, 'guided draft must surface recorded
 assert.match(html, /Reabsorción radicular \(/, 'guided draft must surface clinician-recorded root resorption');
 assert.match(html, /Adherencia: cumplimiento/, 'guided draft must include adherence records');
 assert.match(html, /consentEvidence/, 'guided draft must remind the clinician to verify consent evidence');
+assert.match(html, /patientAge<18&&!payload\.tutor/, 'patient registration must require a guardian/legal representative for minors');
 
 assert.match(html, /Moyers probability tables as reproduced by Pavani Carrillo et al\. \(2017\)/, 'Moyers table source and limitations must be disclosed');
 assert.match(html, /Tanaka-Johnston \(estimación por cuadrante\)/, 'Tanaka-Johnston must be clearly labeled as a separate estimate');
