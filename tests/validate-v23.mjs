@@ -28,6 +28,14 @@ assert.match(html, /no contiene datos ni referencia cifrada/, 'image records wit
 const fallbackSave = html.slice(html.indexOf("async function saveData"), html.indexOf("async function save()"));
 assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("SafeStorage.setItem(STORAGE+'_image_index'"), 'fallback image index must update only after the main snapshot commits');
 assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("for(const ref of prior)"), 'obsolete encrypted images must not be deleted before the main snapshot commits');
+const restoreStart = html.indexOf('async function aplicarRespaldoParsed(');
+const restoreEnd = html.indexOf('async function exportAudit(', restoreStart);
+const restoreFn = html.slice(restoreStart, restoreEnd);
+assert.ok(restoreFn.includes("!Array.isArray(parsed.audit)"), 'restore must reject backups without an audit chain');
+assert.ok(restoreFn.indexOf('const backupAuditCheck=await verifyAuditChain()') < restoreFn.indexOf("type:'confirm'"), 'backup audit must be verified before asking to replace current data');
+assert.ok(restoreFn.indexOf("type:'confirm'") < restoreFn.indexOf('await saveData(next)'), 'restore must not write data before explicit confirmation');
+assert.ok(restoreFn.includes('ERROR CRÍTICO: falló la restauración y también la recuperación automática'), 'restore must clearly warn if rollback also fails');
+assert.ok(restoreFn.includes('Respaldo rechazado: contiene imágenes incompletas, duplicadas o inválidas'), 'restore must reject malformed or duplicate image records before persistence');
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
