@@ -15,7 +15,7 @@ const helperEnd = html.indexOf('function ageOnDate(', helperStart);
 assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Moyers data and estimator must be present');
 const context = vm.createContext({ Number, Math });
 vm.runInContext(html.slice(helperStart, helperEnd) +
-  '\\nglobalThis.__moyers={MOYERS_INCISOR_SUMS,MOYERS_TABLES,moyersEstimate};', context);
+  '\nglobalThis.__moyers={MOYERS_INCISOR_SUMS,MOYERS_TABLES,moyersEstimate};', context);
 const { MOYERS_INCISOR_SUMS, MOYERS_TABLES, moyersEstimate } = context.__moyers;
 
 assert.equal(MOYERS_INCISOR_SUMS.length, 13);
