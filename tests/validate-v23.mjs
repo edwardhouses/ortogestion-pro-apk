@@ -65,7 +65,7 @@ assert.match(html, /name="consentDate"/, 'consent evidence must capture signatur
 assert.match(html, /name="consentText"/, 'consent evidence must retain the exact consent text applied');
 assert.match(html, /name="consentSupportId"/, 'consent evidence must link to the signed document image');
 assert.match(html, /name="consentReviewed"/, 'consent evidence must require an explicit operator review acknowledgement');
-assert.match(html, /reviewedBy:currentUser/, 'consent evidence must audit who visually reviewed the attachment');
+assert.match(html, /reviewedBy:supportImage&&payload\.consentReviewed/, 'consent evidence must audit who visually reviewed the attachment');
 assert.match(html, /Revisado visualmente por operador/, 'patient summary must distinguish an operator-reviewed consent attachment');
 assert.match(html, /status:supportImage\?\(payload\.consentReviewed\?'revisado_por_operador':'adjunto_vinculado'\):'pendiente_soporte'/, 'consent must distinguish an attached image from operator-reviewed evidence');
 assert.match(html, /img\.tipo==='consent'/, 'consent support references must resolve to a consent-type patient image');
