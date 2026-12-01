@@ -2218,7 +2218,26 @@ async function readFile(file,options={}){
 /* Resultados */
 function calcPAR(par){return (par.crowdSup*1)+(par.crowdInf*1)+(par.oj*6)+(par.ob*2)+(par.mid*4)+(par.bucal*1);}
 function calcOGS(a,b){const su=['a1','a2','a3','a4','a5','a6','a7','a8'].reduce((s,k)=>s+(+a[k]||0),0);const inf=['b1','b2','b3','b4','b5','b6','b7','b8'].reduce((s,k)=>s+(+b[k]||0),0);return{sup:su,inf:inf,total:su+inf};}
-function renderResultados(p){const c=document.getElementById('lista-resultados');const list=[...(p.resultados||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha));if(!list.length){c.innerHTML='<div class="empty">Sin resultados.</div>';return;}c.innerHTML=list.map(r=>`<div class="med-card"><div class="med-card-header"><strong>${fmt(r.fecha)} · ${r.tipo.toUpperCase()} · ${esc(r.fase)}</strong></div><p style="font-size:.85rem">${r.tipo==='par'?`PAR total: <b>${r.total}</b> (${r.detalle})`:`OGS simplificado (8 criterios × 0–2 por arcada): sup ${r.sup} + inf ${r.inf} = <b>${r.total}</b> / 32`}</p></div>`).join('');}
+function renderResultados(p){
+  const c=document.getElementById('lista-resultados');
+  const list=[...(p.resultados||[])].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+  if(!list.length){c.innerHTML='<div class="empty">Sin resultados.</div>';return;}
+  c.innerHTML=list.map(r=>{
+    let reductionHtml='';
+    if(r.tipo==='par'&&r.fase!=='inicial'){
+      const initial=list.filter(x=>x.tipo==='par'&&x.fase==='inicial'&&String(x.fecha||'')<=String(r.fecha||'')).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')))[0];
+      if(!initial)reductionHtml='<div class="clinical-inline-note">Reducción PAR: no calculable (falta un registro inicial anterior)</div>';
+      else if(!(Number(initial.total)>0))reductionHtml='<div class="clinical-inline-note">Reducción PAR: no calculable (PAR inicial igual a cero)</div>';
+      else{
+        const reduction=((Number(initial.total)-Number(r.total))/Number(initial.total))*100;
+        const category=reduction>=70?'Gran mejoría (≥70%)':reduction>=30?'Mejoría (30–69,9%)':reduction>=0?'Reducción inferior al 30%':'Aumento del PAR (empeoramiento)';
+        reductionHtml=`<div class="clinical-inline-note">Reducción respecto al PAR inicial (${fmt(initial.fecha)}): <b>${reduction.toFixed(1)}%</b> · ${category}</div>`;
+      }
+    }
+    const body=r.tipo==='par'? `PAR ponderado: <b>${r.total}</b> (${esc(r.detalle||'')})`:`OGS simplificado (8 criterios × 0–2 por arcada): sup ${r.sup} + inf ${r.inf} = <b>${r.total}</b> / 32. No equivale a la puntuación OGS oficial completa.`;
+    return `<div class="med-card"><div class="med-card-header"><strong>${fmt(r.fecha)} · ${r.tipo==='par'?'PAR':'OGS'} · ${esc(r.fase)}</strong></div><p style="font-size:.85rem">${body}</p>${reductionHtml}</div>`;
+  }).join('');
+}
 
 /* Retención */
 function renderRetencion(p){const r=p.retencion||{};document.getElementById('retTipo').value=r.tipo||'';document.getElementById('retPauta').value=r.pauta||'';document.getElementById('retFecha').value=r.fecha||'';document.getElementById('retProx').value=r.prox||'';document.getElementById('retNotas').value=r.notas||'';}
