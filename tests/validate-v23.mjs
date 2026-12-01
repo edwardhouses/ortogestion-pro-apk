@@ -17,7 +17,9 @@ assert.match(html, /parsed\.schema!==SCHEMA_VERSION/, 'backup restore must rejec
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
   'function canDeleteClinical', 'function canManageUsers', 'async function exportAll',
-  'async function importAll', 'function appendAudit'
+  'async function importAll', 'function appendAudit', 'Mediciones por dientes',
+  'Mediciones transversales', 'Odontograma (FDI)', 'Visitas (SOAP)',
+  'Periodoncia', 'Reabsorción radicular', 'ATM', 'Retención'
 ]) assert.ok(html.includes(marker), `Required capability marker missing: ${marker}`);
 
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
