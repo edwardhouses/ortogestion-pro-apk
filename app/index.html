@@ -2150,8 +2150,8 @@ async function generarGuiada(p){
   if(p.denticion==='mixta')objs.push('Coordinar recambio dental y análisis de espacio; revisar discrepancias y percentil utilizado');
   if(p.cvm&&+p.cvm>=3&&+p.cvm<=4)objs.push('Valorar momento de crecimiento y potencial de modificación según diagnóstico individual');
   if(!p.tutor&&ageOnDate(p.nacimiento,new Date().toISOString().slice(0,10))!==null&&ageOnDate(p.nacimiento,new Date().toISOString().slice(0,10))<18)probs.push('Paciente menor de edad: verificar tutor/representación legal y consentimiento documentado');
-  const consent=p.consentEvidence||{};
-  if(!['consentTrat','consentDatos','consentImagenes'].every(k=>consent[k]&&consent[k].status==='registrado'))probs.push('Consentimiento: revisar evidencias, firmante, fecha y alcance antes de actuaciones que lo requieran');
+  const consent=p.consentEvidence||{},requiredConsentKeys=['consentTrat','consentDatos','consentImagenes'].filter(k=>p[k]);
+  if(!requiredConsentKeys.length)probs.push('No hay consentimientos marcados en la ficha; comprobar cuáles son exigibles según la jurisdicción y el procedimiento.');else if(requiredConsentKeys.some(k=>!consent[k]||consent[k].status!=='registrado'))probs.push('Consentimiento: hay opciones marcadas sin soporte firmado verificado; revisar firmante, fecha, texto y adjunto antes de actuaciones que lo requieran.');
   if(!objs.length)objs.push('Definir objetivos individualizados tras revisar los registros clínicos disponibles');
   objs.push('Alineación y nivelación solo si está indicada y dentro de límites periodontales y biológicos');
   if(probs.some(x=>x.includes('Overjet')||x.includes('Bolton')||x.includes('Déficit')))objs.push('Valorar gestión de espacios y coordinación de arcos según diagnóstico');
