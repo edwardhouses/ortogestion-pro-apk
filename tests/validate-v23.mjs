@@ -70,7 +70,7 @@ assert.ok(restoreFn.includes('Respaldo rechazado: contiene imágenes incompletas
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
-  'function canDeleteClinical', 'function canManageUsers',
+  'function canDeleteClinical', 'function canManageUsers', 'administracion',
   'appendAudit(_editingUser?\'editar_usuario\':\'crear_usuario\'', 'appendAudit(\'eliminar_usuario\'', 'saveUsers(previousUsers)', 'saveUsers(users);showAppAlert(\'No se pudo registrar la eliminación',
   'auditIntegrityOk&&!!currentUser&&[\'ortodoncista\',\'admin\'].includes(currentUser.role)', 'async function exportAll',
   'async function importAll', 'function appendAudit', 'Mediciones por dientes',
@@ -85,6 +85,19 @@ assert.ok(deleteStart >= 0 && deleteEnd > deleteStart, 'patient deletion handler
 assert.ok(deleteHandler.indexOf('await save()') >= 0 && deleteHandler.indexOf('await save()') < deleteHandler.indexOf("await appendAudit('eliminar_paciente'"), 'patient deletion must commit the data change before recording the successful deletion event');
 assert.ok(deleteHandler.includes('data.pacientes=previousPatients') && deleteHandler.includes('await save()'), 'patient deletion must restore the previous patient list if persistence or audit logging fails');
 assert.ok(deleteHandler.includes('ERROR CRÍTICO: no se pudo completar ni revertir la eliminación'), 'patient deletion must surface a critical warning if rollback also fails');
+assert.match(html, /function canManageUsers\(\)\{return !!currentUser&&\['ortodoncista','admin','administracion'\]\.includes\(currentUser\.role\);\}/, 'administration role must be allowed to manage users and data exports');
+const exportStart = html.indexOf('async function exportAll()');
+const exportEnd = html.indexOf('async function importAll(', exportStart);
+assert.ok(exportStart >= 0 && exportEnd > exportStart && html.slice(exportStart, exportEnd).includes('!canManageUsers()'), 'backup export must enforce the management role');
+const auditExportStart = html.indexOf('async function exportAudit()');
+const auditExportEnd = html.indexOf('/* Form */', auditExportStart);
+assert.ok(auditExportStart >= 0 && auditExportEnd > auditExportStart && html.slice(auditExportStart, auditExportEnd).includes('!canManageUsers()'), 'audit export must enforce the management role');
+const purgeStart = html.indexOf("document.getElementById('btnPurgeSample').addEventListener");
+const purgeEnd = html.indexOf("document.getElementById('btnCfgGuardar')", purgeStart);
+const purgeHandler = html.slice(purgeStart, purgeEnd);
+assert.ok(purgeHandler.includes('canDeleteClinical()') && purgeHandler.includes("appendAudit('purga_datos_demo'"), 'demo purge must require delete permission and append an audit event');
+assert.ok(purgeHandler.includes('previousPatients') && purgeHandler.includes('rollbackError'), 'demo purge must attempt rollback if persistence or audit fails');
+
 
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
 assert.ok(scripts.length > 0, 'HTML must contain application scripts');
