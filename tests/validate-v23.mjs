@@ -186,6 +186,15 @@ for (const marker of [
   'Mediciones transversales', 'Odontograma (FDI)', 'Visitas (SOAP)',
   'Periodoncia', 'Reabsorción radicular', 'ATM', 'Retención'
 ]) assert.ok(html.includes(marker), `Required capability marker missing: ${marker}`);
+assert.match(html, /function deriveDentalMeasurementSums\(patient\)/, 'Bolton and Moyers must be derivable from FDI tooth-level measurements');
+assert.match(html, /FDI_BOLTON_UPPER_12=\[16,15,14,13,12,11,21,22,23,24,25,26\]/, 'Bolton total upper arch must use the 6–6 FDI teeth');
+assert.match(html, /FDI_BOLTON_LOWER_12=\[46,45,44,43,42,41,31,32,33,34,35,36\]/, 'Bolton total lower arch must use the 6–6 FDI teeth');
+assert.match(html, /FDI_MOYERS_INCISORS=\[31,32,41,42\]/, 'Moyers must derive its four-incisor sum from the correct FDI teeth');
+assert.match(html, /moyersIncisorSource:incChoice\.source/, 'measurement snapshot must retain the source of the Moyers incisor sum');
+assert.match(html, /boltonSources:\{upper12:bs12Choice\.source,lower12:bi12Choice\.source,upper6:bs6Choice\.source,lower6:bi6Choice\.source\}/, 'measurement snapshot must retain manual vs tooth-derived Bolton sources');
+assert.match(html, /dentalMeasurementIds:\[\.\.\.new Set/, 'derived sums must retain the IDs of source tooth measurements');
+assert.match(html, /Number\(String\(v\)\.trim\(\)\.replace\(',','\.'\)\)/, 'clinical modules must accept decimal comma input');
+
 assert.match(html, /oj:\[0,4\]/, 'PAR overjet or anterior-crossbite score must be 0–4');
 assert.match(html, /ob:\[0,4\]/, 'PAR overbite or open-bite score must be 0–4');
 assert.match(html, /bucalAPD:\[0,2\].*bucalVD:\[0,1\].*bucalTD:\[0,4\]/, 'right buccal PAR components must use the correct sagittal, vertical and transverse ranges');
