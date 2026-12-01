@@ -42,6 +42,11 @@ assert.match(html, /La apertura de IndexedDB está bloqueada/, 'blocked IndexedD
 assert.match(html, /colección de imágenes del paciente/i, 'image collections must be validated before persistence');
 assert.match(html, /Identificador de imagen duplicado en el paciente/, 'duplicate image IDs must be rejected to prevent encrypted blob collisions');
 assert.match(html, /no contiene datos ni referencia cifrada/, 'image records without payload or encrypted blob reference must be rejected');
+assert.match(html, /function isSafeImageDataUrl\(value\)/, 'image imports must validate raster MIME, base64 encoding and size');
+assert.match(html, /SVG y otros formatos activos no están permitidos/, 'file picker must reject active SVG and unsupported image formats');
+assert.match(html, /!\/\^\[A-Za-z0-9_-\]\{1,128\}\$\/.test\(p\.id\)/, 'patient identifiers must be constrained before storage');
+assert.match(html, /!\/\^\[A-Za-z0-9_-\]\{1,128\}\$\/.test\(img\.id\)/, 'image identifiers must be constrained before storage');
+
 const loadImageFn = html.slice(html.indexOf('async function loadData()'), html.indexOf('async function saveData(', html.indexOf('async function loadData()')));
 assert.match(loadImageFn, /Rehidratar imágenes en IndexedDB, almacenamiento local y puente nativo por igual/, 'images must be rehydrated when the native storage bridge is active');
 const rehydrateStart = loadImageFn.indexOf('// Rehidratar imágenes en IndexedDB, almacenamiento local y puente nativo por igual.');
