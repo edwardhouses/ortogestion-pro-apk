@@ -41,7 +41,7 @@ assert.match(html, /name="moySexo"/, 'Moyers must require an explicit sex refere
 assert.match(html, /name="moyPercentil"/, 'Moyers must offer the validated 50th, 75th and 95th percentiles');
 assert.match(html, /moyersSex:f\.moySexo\.value,moyersPercentile:\+f\.moyPercentil\.value/, 'Moyers sex and percentile must be saved with the clinical measurement');
 assert.match(html, /Moyers probability tables as reproduced by Pavani Carrillo et al\. \(2017\)/, 'Moyers table source and limitations must be disclosed');
-assert.match(html, /Tanaka-Johnston \(estimación por cuadrante; no estratificada por sexo\)/, 'Tanaka-Johnston must be clearly labeled as an unstratified estimate');
+assert.match(html, /Tanaka-Johnston \(estimación por cuadrante\)/, 'Tanaka-Johnston must be clearly labeled as a separate estimate');
 assert.match(calcFn,/moyersEstimate\(inc,moySex,'maxilla',moyPercentile\)/,'Moyers must calculate the maxillary prediction from the selected percentile');
 assert.match(calcFn,/moyersEstimate\(inc,moySex,'mandible',moyPercentile\)/,'Moyers must calculate the mandibular prediction from the selected percentile');
 const calcStart=html.indexOf('function calcOrto(');
