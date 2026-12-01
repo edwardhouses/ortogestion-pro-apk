@@ -7,6 +7,7 @@ on:
     paths:
       - 'app/index.html'
       - 'tests/validate-v23.mjs'
+      - 'native/android/**'
       - 'native/windows/**'
       - 'OrtoGestion-Pro-Android-v2.1-cloud-build(2).zip'
       - 'OrtoGestion-Pro-Windows-Portable.zip'
@@ -53,6 +54,8 @@ jobs:
           mkdir -p "$ROOT/app/src/main/assets/www"
           cp app/index.html "$ROOT/app/src/main/assets/www/index.html"
           cmp -s app/index.html "$ROOT/app/src/main/assets/www/index.html"
+          python3 native/android/harden_android.py "$ROOT"
+          python3 native/android/test_hardening.py "$ROOT"
           python3 - <<'PY'
           from pathlib import Path
           import re
