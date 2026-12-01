@@ -147,10 +147,10 @@ renderContext.__renderMeds({mediciones:[{
   moyersDiscSup:-0.9,moyersDiscInf:-1.6
 }]});
 assert.match(renderTarget.innerHTML,/Moyers · predicción por cuadrante/);
-assert.match(renderTarget.innerHTML,/maxilar 20\\.90 mm/);
-assert.match(renderTarget.innerHTML,/mandibular 20\\.60 mm/);
+assert.match(renderTarget.innerHTML,/maxilar 20\.90 mm/);
+assert.match(renderTarget.innerHTML,/mandibular 20\.60 mm/);
 assert.match(renderTarget.innerHTML,/lado derecho/);
-assert.match(renderTarget.innerHTML,/Discrepancia maxilar vs\\. Moyers/);
-assert.match(renderTarget.innerHTML,/Discrepancia mandibular vs\\. Moyers/);
+assert.match(renderTarget.innerHTML,/Discrepancia maxilar vs\. Moyers/);
+assert.match(renderTarget.innerHTML,/Discrepancia mandibular vs\. Moyers/);
 
 console.log('PASS: Moyers tables, interpolation, range guards, side-aware calculation, and saved snapshot.');
