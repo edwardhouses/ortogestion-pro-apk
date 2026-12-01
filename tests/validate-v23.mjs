@@ -182,6 +182,7 @@ assert.match(androidOverlayManifest, /android.permission.CAMERA/, 'Android overl
 assert.match(androidV23Checks, /uploadType=resumable/, 'Android v2.3 integration checks must include resumable Drive backup upload');
 assert.match(androidOverlayGradle, /AndroidJUnitRunner/, 'Android app must configure instrumentation runner');
 assert.match(androidInstrumentation, /appOpensAndLoadsCanonicalClinicalWebApp/, 'Android emulator smoke test must load the real app');
+assert.match(androidInstrumentation, /driveBridgeIsAvailableThroughOriginScopedWebMessageListener/, 'Android emulator must verify the real Drive bridge is exposed to the app origin');
 assert.match(androidInstrumentation, /clinicalCalculatorsReturnExpectedResults/, 'Android instrumentation must verify clinical calculations');
 assert.match(androidInstrumentation, /encryptedIndexedDbRoundTripsPatientAndImage/, 'Android instrumentation must verify encrypted patient and image persistence');
 assert.match(androidInstrumentation, /encryptedBackupRejectsWrongPasswordAndTamperedAuditBeforeConfirmation/, 'Android instrumentation must verify backup cryptography and reject tampered audit before restore confirmation');
