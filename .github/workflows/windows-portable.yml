@@ -98,3 +98,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Install Playwright Core for packaged EXE testing
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: npm install --no-save --package-lock=false playwright-core
+
+      - name: Launch and inspect the packaged Windows EXE
+        shell: pwsh
+        env:
+          NODE_PATH: ${{ github.workspace }}\source\OrtoGestion-Pro-Windows-Portable\node_modules
+        run: |
+          $exe = (Resolve-Path 'source/OrtoGestion-Pro-Windows-Portable/dist/OrtoGestion-Pro-2.3-portable-x64.exe').Path
+          node tests/windows-e2e.cjs "$exe"
+
+      - name: Upload Windows E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: OrtoGestion-Pro-2.3-Windows-E2E-Evidence
+          path: test-results/windows/
+          if-no-files-found: warn
+          retention-days: 30
+
