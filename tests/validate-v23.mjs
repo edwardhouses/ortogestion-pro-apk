@@ -60,6 +60,8 @@ assert.match(androidOverlayManifest, /android.permission.CAMERA/, 'Android overl
 assert.match(androidV23Checks, /uploadType=resumable/, 'Android v2.3 integration checks must include resumable Drive backup upload');
 assert.match(androidOverlayGradle, /AndroidJUnitRunner/, 'Android app must configure instrumentation runner');
 assert.match(androidInstrumentation, /appOpensAndLoadsCanonicalClinicalWebApp/, 'Android emulator smoke test must load the real app');
+assert.match(androidInstrumentation, /clinicalCalculatorsReturnExpectedResults/, 'Android instrumentation must verify clinical calculations');
+assert.match(androidInstrumentation, /encryptedIndexedDbRoundTripsPatientAndImage/, 'Android instrumentation must verify encrypted patient and image persistence');
 assert.match(androidInstrumentation, /calcOrto/, 'Android emulator smoke test must verify clinical JavaScript loaded');
 assert.ok(androidOverlayMain.includes('OrtoGestionProAndroid/2.3'), 'Android WebView user agent must identify v2.3');
 assert.match(android, /reactivecircus\/android-emulator-runner@v2/, 'individual Android workflow must run emulator instrumentation');
