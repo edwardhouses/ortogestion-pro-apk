@@ -108,6 +108,8 @@ assert.match(android, /cd source\/OrtoGestion-Pro-Android && gradle --no-daemon 
 assert.match(all, /cd source\/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest/, 'combined Android instrumentation must run from the wrapper Gradle project');
 assert.match(all, /reactivecircus\/android-emulator-runner@v2/, 'combined workflow must run emulator instrumentation');
 assert.match(windowsMain, /protocol\.handle/, 'Windows must use the restricted local protocol handler');
+assert.match(windowsMain, /session\.fromPartition\("persist:ortogestion"\)/, 'Windows protocol handler must be registered on the persistent app session');
+assert.match(windowsMain, /appSession\.protocol\.handle\("ortogestion"/, 'Windows custom protocol must be available to the BrowserWindow session');
 const windowsSecurity = read('native/windows/security.js');
 const windowsSecurityTests = read('native/windows/security.test.cjs');
 assert.match(windowsSecurity, /isInsideAsar/, 'Windows asset resolver must support Electron ASAR virtual paths');
