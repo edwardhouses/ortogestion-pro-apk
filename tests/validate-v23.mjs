@@ -40,6 +40,7 @@ const androidHardeningTests = read('native/android/test_hardening.py');
 const windowsMain = read('native/windows/main.js');
 const windowsSecurity = read('native/windows/security.js');
 const windowsSecurityTests = read('native/windows/security.test.cjs');
+const windowsHardeningTests = read('native/windows/test_hardening.py');
 assert.match(androidHardening, /WebViewCompat\.addWebMessageListener/, 'Android must use an origin-scoped WebMessageListener');
 assert.match(androidHardeningTests, /main-frame restriction/, 'Android hardening regression tests must exist');
 assert.match(windowsMain, /protocol\.handle/, 'Windows must use the restricted local protocol handler');
@@ -49,6 +50,9 @@ assert.match(windowsMain, /sandbox: true/, 'Windows renderer sandbox must remain
 assert.match(windowsMain, /partition: "persist:ortogestion"/, 'Windows storage partition must remain persistent');
 assert.match(windowsSecurity, /Path traversal blocked/, 'Windows asset handler must block traversal');
 assert.match(windowsSecurityTests, /bloquea traversal/, 'Windows path security regression tests must exist');
+assert.match(windowsHardeningTests, /suspend locks session/, 'Windows lifecycle hardening checks must exist');
+assert.match(all, /test_hardening\.py/, 'combined workflow must run Windows hardening checks');
+assert.match(windows, /test_hardening\.py/, 'individual Windows workflow must run Windows hardening checks');
 assert.match(all, /native\/android\/harden_android\.py/, 'combined workflow must apply Android hardening');
 assert.match(all, /native\/windows\/security\.test\.cjs/, 'combined workflow must package Windows hardening tests');
 assert.match(android, /native\/android\/harden_android\.py/, 'individual Android workflow must apply Android hardening');
