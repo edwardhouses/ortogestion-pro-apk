@@ -38,6 +38,13 @@ assert.match(html, /no constituyen diagnóstico ni indicación terapéutica/, 'c
 assert.doesNotMatch(html, /MOYERS_TABLE|moyersPredict|name="moyPct"/, 'unverified Moyers table and percentile selector must be removed from clinical calculations');
 assert.match(html, /Tanaka-Johnston \(estimación por cuadrante; no estratificada por sexo\)/, 'Tanaka-Johnston must be clearly labeled as an unstratified estimate');
 assert.match(html, /Moyers no se calcula hasta validar la tabla con su fuente primaria/, 'Moyers must remain disabled until primary-source validation');
+const calcStart=html.indexOf('function calcOrto(');
+const calcEnd=html.indexOf('const RIESGO_LIMITES=',calcStart);
+const calcFn=html.slice(calcStart,calcEnd);
+assert.ok(calcStart>=0&&calcEnd>calcStart,'clinical norm calculation must be extractable');
+assert.doesNotMatch(calcFn,/classifyZ\(/,'unverified normative references must not produce statistical classifications');
+assert.match(calcFn,/sin puntuación Z ni semáforo/,'unverified references must be displayed without Z-score traffic lights');
+assert.doesNotMatch(calcFn,/badge-\$\{cl\.nivel\}/,'unverified references must not render normal/warning/critical badges');
 
 assert.match(html, /No se pudo leer el almacenamiento local/, 'storage read failures must be surfaced instead of treated as empty storage');
 assert.match(html, /No se pudo guardar la configuración cifrada\. No se confirmó el cambio\./, 'configuration writes must fail visibly instead of silently reporting success');
