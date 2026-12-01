@@ -2689,7 +2689,7 @@ function initEvents(){
   document.getElementById('inputImport').addEventListener('change',e=>{if(e.target.files[0])importAll(e.target.files[0]);});
   document.getElementById('btnExportAudit').addEventListener('click',exportAudit);
   document.getElementById('btnPurgeSample').addEventListener('click',async()=>{if(!await showAppDialog({type:'confirm',message:'Eliminar pacientes p1 y p2 (demo)?'}))return;data.pacientes=data.pacientes.filter(p=>p.id!=='p1'&&p.id!=='p2');await save();renderDashboard();});
-  document.getElementById('btnCfgGuardar').addEventListener('click',()=>{CONFIG.diasActivo=+document.getElementById('cfgDiasActivo').value;CONFIG.diasRetencion=+document.getElementById('cfgDiasRetencion').value;CONFIG.mesesMax=+document.getElementById('cfgMesesMax').value;CONFIG.zUmbral=+document.getElementById('cfgZumbral').value;saveConfig(CONFIG);showAppAlert('Configuración guardada.');});
+  document.getElementById('btnCfgGuardar').addEventListener('click',()=>{const previous={...CONFIG};const next={diasActivo:+document.getElementById('cfgDiasActivo').value,diasRetencion:+document.getElementById('cfgDiasRetencion').value,mesesMax:+document.getElementById('cfgMesesMax').value,zUmbral:+document.getElementById('cfgZumbral').value};try{saveConfig(next);CONFIG=next;showAppAlert('Configuración guardada.');}catch(e){CONFIG=previous;renderConfig();showAppAlert(e.message||'No se pudo guardar la configuración.');}});
   // Superposición init
   if(typeof initSuperposicionModule==='function')initSuperposicionModule();
 }
