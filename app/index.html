@@ -1693,7 +1693,7 @@ function moyersEstimate(sum,sex,arch,percentile){
 function ageOnDate(nac,fecha){if(!nac)return null;const b=new Date(nac+'T00:00:00');const t=fecha?new Date(fecha+'T00:00:00'):new Date();let a=t.getFullYear()-b.getFullYear();const m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a;}
 
 function calcOrto(f,patient){
-  const out=[];const num=k=>{const el=f[k];if(!el)return null;const v=el.value;if(v===''||v===null||v===undefined)return null;const n=+v;return isNaN(n)?null:n;};
+  const out=[];const num=k=>{const el=f[k];if(!el)return null;const v=el.value;if(v===''||v===null||v===undefined)return null;const n=Number(String(v).trim().replace(',','.'));return Number.isFinite(n)?n:null;};
   const p=patient||getP(currentId)||{};
   const escuela=(f.escuela&&f.escuela.value)||p.escuela||'steiner';
   const biotipo=(f.biotipo&&f.biotipo.value)||p.biotipo||'Mesofacial';
