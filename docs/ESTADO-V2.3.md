@@ -26,6 +26,7 @@ Fecha de corte: 2026-12-01
 
 ## Pendiente antes de una versión candidata
 1. Confirmar en verde las últimas ejecuciones Android, Windows y compilación conjunta, incluida la aplicación de los scripts de hardening.
+2. Se añadió una prueba instrumental en emulador Android API 35 para instalar/abrir la app, cargar el HTML canónico v2.3 y verificar disponibilidad de la calculadora clínica y exportación. Primera ejecución en curso (run 46662627154). Esta prueba de humo no sustituye los flujos completos de paciente ni el dispositivo físico.
 2. Probar manualmente la APK en un teléfono: primer arranque, creación de cuenta, login, pacientes, visitas, mediciones, imágenes/radiografías, cierre de sesión, segundo plano y reinicio.
 3. Probar manualmente el EXE: arranque portable, persistencia tras cerrar/abrir, importación/exportación, pérdida de foco, minimizar y reanudar.
 4. Probar backup cifrado v2.3 y restauración v2.3; comprobar que un backup de esquema antiguo se rechaza sin modificar datos.
