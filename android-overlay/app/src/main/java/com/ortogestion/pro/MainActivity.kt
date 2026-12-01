@@ -24,8 +24,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewClientCompat
 import org.json.JSONObject
 import java.util.Locale
 
