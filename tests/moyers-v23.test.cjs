@@ -42,6 +42,6 @@ assert.equal(moyersEstimate(25.51, 'F', 'maxilla', 75).reason, 'out-of-range');
 assert.equal(moyersEstimate(21.5, '', 'maxilla', 75).reason, 'invalid');
 assert.match(html, /name="moySexo"/);
 assert.match(html, /name="moyPercentil"/);
-assert.match(html, /Moyers 75\.º percentil/);
+assert.match(html, /Moyers \\$\\{moyPercentile\\}\\.º percentil/);
 assert.match(html, /moyersSex:f\.moySexo\.value/);
 console.log('PASS: Moyers tables, sex/arch/percentile selection, interpolation, range guards and saved snapshot.');
