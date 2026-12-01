@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
             saveFormData = false
             builtInZoomControls = false
             displayZoomControls = false
-            userAgentString = "$userAgentString OrtoGestionProAndroid/2.2"
+            userAgentString = "$userAgentString OrtoGestionProAndroid/2.3"
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
         WebView.setWebContentsDebuggingEnabled(false)
