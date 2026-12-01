@@ -40,9 +40,9 @@ assert.match(html, /function moyersEstimate\(/, 'Moyers must use a bounded table
 assert.match(html, /name="moySexo"/, 'Moyers must require an explicit sex reference when not present in patient data');
 assert.match(html, /name="moyPercentil"/, 'Moyers must offer the validated 50th, 75th and 95th percentiles');
 assert.match(html, /moyersSex:f\.moySexo\.value,moyersPercentile:\+f\.moyPercentil\.value/, 'Moyers sex and percentile must be saved with the clinical measurement');
-assert.match(html, /async function generarGuiada\(p\)[\\s\\S]*?clinicalRecords/, 'guided draft must consume structured clinical records');
+assert.match(html, /async function generarGuiada\(p\)[\s\S]*?clinicalRecords/, 'guided draft must consume structured clinical records');
 assert.match(html, /supuración registrada/, 'guided draft must surface recorded suppuration');
-assert.match(html, /Reabsorción radicular \\(/, 'guided draft must surface clinician-recorded root resorption');
+assert.match(html, /Reabsorción radicular \(/, 'guided draft must surface clinician-recorded root resorption');
 assert.match(html, /Adherencia: cumplimiento/, 'guided draft must include adherence records');
 assert.match(html, /consentEvidence/, 'guided draft must remind the clinician to verify consent evidence');
 
