@@ -90,7 +90,7 @@ assert.match(html, /Moyers probability tables as reproduced by Pavani Carrillo e
 assert.match(html, /Tanaka-Johnston \(estimación por cuadrante\)/, 'Tanaka-Johnston must be clearly labeled as a separate estimate');
 
 const calcStart=html.indexOf('function calcOrto(');
-const calcEnd=html.indexOf('const RIESGO_LIMITES=',calcStart);
+const calcEnd=html.indexOf('/* Thresholds de cribado no validados retirados',calcStart);
 const calcFn=html.slice(calcStart,calcEnd);
 assert.match(calcFn,/moyersEstimate\(inc,moySex,'maxilla',moyPercentile\)/,'Moyers must calculate the maxillary prediction from the selected percentile');
 assert.match(calcFn,/moyersEstimate\(inc,moySex,'mandible',moyPercentile\)/,'Moyers must calculate the mandibular prediction from the selected percentile');
@@ -101,6 +101,7 @@ const semEnd=html.indexOf('/* Guiada */',semStart);
 const semFn=html.slice(semStart,semEnd);
 assert.ok(semStart>=0&&semEnd>semStart,'clinical semaforo must be extractable');
 assert.doesNotMatch(semFn,/classifyZ\(|evaluarRiesgo\(/,'unverified norms and unvalidated risk thresholds must not generate semaforo classifications');
+assert.doesNotMatch(html, /const RIESGO_LIMITES=|function evaluarRiesgo\(/, 'unvalidated statistical screening thresholds must be removed rather than retained as active clinical code');
 assert.match(semFn,/Supuración registrada en .*nivel:'alerta'/,'recorded suppuration must surface as a clinical alert');
 assert.match(semFn,/Reabsorción radicular confirmada por evaluador.*nivel:'alerta'/,'confirmed root resorption must surface as a clinical alert');
 assert.match(semFn,/BOP presente en .*nivel:'gris'/,'BOP alone must not automatically trigger a yellow risk status');
