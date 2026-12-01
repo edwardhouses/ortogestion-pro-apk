@@ -2082,7 +2082,7 @@ function renderSemaforo(p){
     });
     if(last.discSup!=null)dominios.dental.items.push({txt:`Discrepancia superior frente a Tanaka-Johnston: ${last.discSup} mm/cuadrante`,nivel:'gris'});
     if(last.discInf!=null)dominios.dental.items.push({txt:`Discrepancia inferior frente a Tanaka-Johnston: ${last.discInf} mm/cuadrante`,nivel:'gris'});
-    if(last.moyers){dominios.dental.items.push({txt:`Moyers ${last.moyers.percentile}.º percentil (${last.moyers.sex==='F'?'femenino':'masculino'}): maxilar ${last.moyers.maxilla} · mandibular ${last.moyers.mandible} mm/cuadrante`,nivel:'gris'});}
+    if(last.moyers){dominios.dental.items.push({txt:`Moyers ${last.moyers.percentile}.º percentil (${last.moyers.sex==='F'?'femenino':'masculino'}): maxilar ${last.moyers.maxilla} · mandibular ${last.moyers.mandible} mm/cuadrante`,nivel:'gris'});}if(last.moyersDiscSup!=null)dominios.dental.items.push({txt:`Discrepancia maxilar frente a Moyers: ${last.moyersDiscSup} mm/cuadrante`,nivel:'gris'});if(last.moyersDiscInf!=null)dominios.dental.items.push({txt:`Discrepancia mandibular frente a Moyers: ${last.moyersDiscInf} mm/cuadrante`,nivel:'gris'});
     ['impa','sngo','fma','inter'].forEach(k=>{
       const v=last[k],nm=norms[k];if(v==null||!nm)return;
       dominios.biomecanico.items.push({txt:`${nm.label}: ${v}${nm.unit} · referencia ${nm.mean}±${nm.sd} provisional, sin Z ni clasificación`,nivel:'gris'});
