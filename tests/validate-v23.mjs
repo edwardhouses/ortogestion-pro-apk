@@ -43,6 +43,7 @@ const windowsMain = read('native/windows/main.js');
 const windowsSecurity = read('native/windows/security.js');
 const windowsSecurityTests = read('native/windows/security.test.cjs');
 const windowsHardeningTests = read('native/windows/test_hardening.py');
+const androidOverlayMain = read('android-overlay/app/src/main/java/com/ortogestion/pro/MainActivity.kt');
 const androidOverlayGradle = read('android-overlay/app/build.gradle.kts');
 const androidOverlayManifest = read('android-overlay/app/src/main/AndroidManifest.xml');
 const androidNubeBridge = read('android-overlay/app/src/main/java/com/ortogestion/pro/OrtoNubeBridge.kt');
