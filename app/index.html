@@ -1222,7 +1222,7 @@ const _puenteDatos=(typeof window!=='undefined'&&window.MiTiendaNative&&typeof w
 
 const SafeStorage={
   usaPuente:!!_puenteDatos,
-  getItem(k){if(_puenteDatos){try{const v=_puenteDatos.leerDato(k);return (v===null||v===undefined)?null:String(v);}catch(e){return null;}}try{return localStorage.getItem(k);}catch(e){return null;}},
+  getItem(k){if(_puenteDatos){try{const v=_puenteDatos.leerDato(k);return (v===null||v===undefined)?null:String(v);}catch(e){throw new Error('No se pudo leer el almacenamiento seguro ('+String(k)+'): '+(e&&e.message?e.message:'error del puente'));}}try{return localStorage.getItem(k);}catch(e){throw new Error('No se pudo leer el almacenamiento local ('+String(k)+'): '+(e&&e.message?e.message:'error de almacenamiento'));}},
   setItem(k,v){if(_puenteDatos){try{if(_puenteDatos.guardarDato(k,String(v))===true)return true;}catch(e){}return false;}try{localStorage.setItem(k,v);return true;}catch(e){return false;}},
   removeItem(k){if(_puenteDatos){try{_puenteDatos.borrarDato(k);}catch(e){}return;}try{localStorage.removeItem(k);}catch(e){}},
   claves(){if(_puenteDatos){try{const l=_puenteDatos.listarDatos();return Array.isArray(l)?l.map(String):[];}catch(e){return[];}}try{return Object.keys(localStorage);}catch(e){return[];}}
@@ -1250,9 +1250,9 @@ const REC_ALFABETO='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const REC_MAX_USADOS=50;
 let _recMetodo=null,_recNonce=null,_editingUser=null;
 
-function loadAuthBlob(){try{const t=SafeStorage.getItem(AUTH_KEY);return t?JSON.parse(t):null;}catch(e){return null;}}
+function loadAuthBlob(){const t=SafeStorage.getItem(AUTH_KEY);if(!t)return null;const b=JSON.parse(t);if(!b||typeof b!=='object'||Array.isArray(b))throw new Error('La configuración de autenticación está dañada.');return b;}
 function saveAuthBlob(b){if(!SafeStorage.setItem(AUTH_KEY,JSON.stringify(b)))throw new Error('No se pudo guardar la configuración de autenticación.');return true;}
-function loadUsers(){try{const t=SafeStorage.getItem(USERS_KEY);const a=t?JSON.parse(t):null;return Array.isArray(a)?a:[];}catch(e){return[];}}
+function loadUsers(){const t=SafeStorage.getItem(USERS_KEY);if(!t)return[];const a=JSON.parse(t);if(!Array.isArray(a))throw new Error('El registro de usuarios está dañado; se bloquea el acceso para evitar sobrescribirlo.');return a;}
 function saveUsers(arr){return SafeStorage.setItem(USERS_KEY,JSON.stringify(arr));}
 function esAdmin(){return!!currentUser&&['ortodoncista','admin'].includes(currentUser.role);}
 function canWriteClinical(){return auditIntegrityOk&&!!currentUser&&['ortodoncista','auxiliar','admin'].includes(currentUser.role)&&puedeEscribir();}
@@ -1293,12 +1293,12 @@ async function setupAccount(user,pass,pass2,role){
 async function loginAccount(user,pass){
   const err=document.getElementById('loginError');
   err.textContent='';
-  const blob=loadAuthBlob();
+  let blob,users;
+  try{blob=loadAuthBlob();users=loadUsers();}catch(e){err.textContent='No se pudo leer el almacenamiento de autenticación. No se han creado cuentas ni sobrescrito datos. Comprueba el almacenamiento o restaura un respaldo. Detalle: '+(e&&e.message?e.message:'error desconocido');return;}
   if(blob&&blob.schema!==SCHEMA_VERSION){
     err.textContent='La cuenta almacenada no pertenece al esquema '+SCHEMA_VERSION+'. Esta versión limpia no migra datos antiguos y no los ha modificado. Si necesitas conservarlos, vuelve a la versión que los creó y exporta un respaldo antes de continuar.';
     return;
   }
-  const users=loadUsers();
   if(!users.length){
     err.textContent='No hay cuenta configurada.';
     return;
