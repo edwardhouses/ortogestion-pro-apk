@@ -8,6 +8,7 @@ on:
     paths:
       - 'app/index.html'
       - 'tests/validate-v23.mjs'
+      - 'tests/moyers-v23.test.cjs'
       - '.github/workflows/validate-v23.yml'
       - '.github/workflows/build-all.yml'
       - '.github/workflows/android-apk.yml'
