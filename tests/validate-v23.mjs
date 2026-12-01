@@ -87,7 +87,7 @@ assert.match(html, /no contiene datos ni referencia cifrada/, 'image records wit
 assert.match(html, /function isSafeImageDataUrl\(value\)/, 'image imports must validate raster MIME, base64 encoding and size');
 assert.match(html, /async function readFile\(file,options=\{\}\)/, 'image import must use the bounded preparation pipeline');
 assert.match(html, /options\.compress===true/, 'photo/model images may be optimized before encryption');
-assert.match(html, /tipo!=='rx'/, 'radiographs must never be recompressed by the lossy photo pipeline');
+assert.match(html, /compress:!\['rx','consent'\]\.includes\(tipo\)/, 'radiographs and signed-consent scans must never be recompressed by the lossy photo pipeline');
 assert.match(html, /bitmap\.width\*bitmap\.height>60000000/, 'image decoder must reject extreme pixel counts');
 assert.match(html, /originalMimeType:file\.type/, 'image metadata must retain original MIME information');
 assert.match(html, /compressed:prepared\.compressed/, 'image records must disclose whether optimization changed the original');
