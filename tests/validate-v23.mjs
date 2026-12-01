@@ -54,6 +54,14 @@ for (const marker of [
   'Periodoncia', 'Reabsorción radicular', 'ATM', 'Retención'
 ]) assert.ok(html.includes(marker), `Required capability marker missing: ${marker}`);
 
+const deleteStart = html.indexOf("document.getElementById('btn-eliminar')");
+const deleteEnd = html.indexOf('// Historia clínica avanzada', deleteStart);
+const deleteHandler = html.slice(deleteStart, deleteEnd);
+assert.ok(deleteStart >= 0 && deleteEnd > deleteStart, 'patient deletion handler must be locatable for transactional checks');
+assert.ok(deleteHandler.indexOf('await save()') >= 0 && deleteHandler.indexOf('await save()') < deleteHandler.indexOf("await appendAudit('eliminar_paciente'"), 'patient deletion must commit the data change before recording the successful deletion event');
+assert.ok(deleteHandler.includes('data.pacientes=previousPatients') && deleteHandler.includes('await save()'), 'patient deletion must restore the previous patient list if persistence or audit logging fails');
+assert.ok(deleteHandler.includes('ERROR CRÍTICO: no se pudo completar ni revertir la eliminación'), 'patient deletion must surface a critical warning if rollback also fails');
+
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
 assert.ok(scripts.length > 0, 'HTML must contain application scripts');
 let parsedScripts = 0;
