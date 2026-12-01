@@ -20,6 +20,16 @@ def once(old: str, new: str, label: str) -> None:
 
 once("import android.webkit.JavascriptInterface\n", "import org.json.JSONObject\n", "import del puente antiguo")
 once("import androidx.webkit.WebViewAssetLoader\n", "import androidx.webkit.WebViewAssetLoader\nimport androidx.webkit.WebViewCompat\n", "import WebViewCompat")
+once('        webView.addJavascriptInterface(nubeBridge, "OrtoNube")\n', """        // El puente Drive solo acepta mensajes del documento principal local.
+        WebViewCompat.addWebMessageListener(
+            webView,
+            "OrtoNubeNative",
+            setOf("https://appassets.androidplatform.net")
+        ) { _, message, sourceOrigin, isMainFrame, _ ->
+            nubeBridge.handleMessage(message.data ?: "", sourceOrigin, isMainFrame)
+        }
+""", "registro del puente Google Drive limitado por origen")
+once('        webView.removeJavascriptInterface("OrtoNube")', '        WebViewCompat.removeWebMessageListener(webView, "OrtoNubeNative")', "eliminación del puente Drive al destruir la vista")
 once('        webView.addJavascriptInterface(DownloadBridge(), "AndroidFileBridge")\n', """        // Puente limitado al origen local de la aplicación y a su documento principal.
         WebViewCompat.addWebMessageListener(
             webView,
@@ -72,7 +82,7 @@ else:
 
     override fun onStop() {
         // No cerrar sesión mientras Android muestra el selector autorizado de archivos.
-        if (fileChooserCallback == null && pendingExportBytes == null && ::webView.isInitialized) {
+        if (fileChooserCallback == null && pendingExportBytes == null && pendingWebPermission == null && (!::nubeBridge.isInitialized || !nubeBridge.isAuthorizationInProgress()) && ::webView.isInitialized) {
             webView.evaluateJavascript(
                 "(function(){if(typeof currentUser!=='undefined'&&currentUser&&typeof cerrarSesion==='function'){cerrarSesion();}})();",
                 null
