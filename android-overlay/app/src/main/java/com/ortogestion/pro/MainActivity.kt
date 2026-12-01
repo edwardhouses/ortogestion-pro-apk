@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import android.view.WindowManager
-import android.webkit.JavascriptInterface
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -27,6 +26,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
+import org.json.JSONObject
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -112,7 +112,14 @@ class MainActivity : ComponentActivity() {
         webView.setDownloadListener { _, _, _, _, _ ->
             Toast.makeText(this, "Usa la opción Exportar de OrtoGestión para guardar el respaldo", Toast.LENGTH_LONG).show()
         }
-        webView.addJavascriptInterface(DownloadBridge(), "AndroidFileBridge")
+        // El canal de exportación acepta solo mensajes del documento principal local.
+        WebViewCompat.addWebMessageListener(
+            webView,
+            "AndroidFileBridge",
+            setOf("https://appassets.androidplatform.net")
+        ) { _, message, sourceOrigin, isMainFrame, _ ->
+            handleBridgeMessage(message.data ?: "", sourceOrigin, isMainFrame)
+        }
         nubeBridge = OrtoNubeBridge(this, webView) { request -> driveAuthorization.launch(request) }
         // WebMessageListener expone solo postMessage y entrega origen/marco verificados.
         // No usar addJavascriptInterface para el puente de Drive: ampliaría la superficie nativa.
@@ -121,7 +128,7 @@ class MainActivity : ComponentActivity() {
             "OrtoNubeNative",
             setOf("https://appassets.androidplatform.net")
         ) { _, message, sourceOrigin, isMainFrame, _ ->
-            nubeBridge.handleMessage(message, sourceOrigin, isMainFrame)
+            nubeBridge.handleMessage(message.data ?: "", sourceOrigin, isMainFrame)
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView?, callback: ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
@@ -225,18 +232,42 @@ class MainActivity : ComponentActivity() {
         webView.evaluateJavascript(js, null)
     }
 
-    inner class DownloadBridge {
-        @JavascriptInterface
-        fun saveBlob(base64: String, filename: String, mimeType: String) {
-            if (base64.length > 70_000_000) return
-            val safeName = filename.substringAfterLast('/').substringAfterLast(92.toChar()).filter { c -> c.isLetterOrDigit() || c in "._-" }.take(100).ifBlank { "ortogestion-export.bin" }
-            val bytes = try { Base64.decode(base64, Base64.DEFAULT) } catch (_: Exception) { return }
-            if (bytes.size > 50 * 1024 * 1024) return
-            runOnUiThread {
-                pendingExportBytes = bytes
-                savePicker.launch(safeName)
+    private fun handleBridgeMessage(message: String, sourceOrigin: Uri, isMainFrame: Boolean) {
+        if (!isMainFrame ||
+            sourceOrigin.scheme != "https" ||
+            sourceOrigin.host != "appassets.androidplatform.net" ||
+            sourceOrigin.port != -1
+        ) return
+        if (message.length > 70_000_000) return
+        val payload = try { JSONObject(message) } catch (_: Exception) { return }
+        if (payload.optString("type") != "saveBlob") return
+        val base64 = payload.optString("base64")
+        if (base64.isBlank() || base64.length > 70_000_000) return
+        val filename = payload.optString("filename", "ortogestion-export.bin")
+        val safeName = filename.substringAfterLast('/').substringAfterLast(92.toChar())
+            .filter { it.isLetterOrDigit() || it in "._-" }.take(100).ifBlank { "ortogestion-export.bin" }
+        val bytes = try { Base64.decode(base64, Base64.DEFAULT) } catch (_: Exception) { return }
+        if (bytes.isEmpty() || bytes.size > 50 * 1024 * 1024) return
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            pendingExportBytes = bytes
+            try { savePicker.launch(safeName) } catch (_: Exception) {
+                pendingExportBytes = null
+                Toast.makeText(this, "No se pudo iniciar la exportación", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    override fun onStop() {
+        if (fileChooserCallback == null && pendingExportBytes == null && pendingWebPermission == null &&
+            (!::nubeBridge.isInitialized || !nubeBridge.isAuthorizationInProgress()) && ::webView.isInitialized
+        ) {
+            webView.evaluateJavascript(
+                "(function(){if(typeof currentUser!=='undefined'&&currentUser&&typeof cerrarSesion==='function'){cerrarSesion();}})();",
+                null
+            )
+        }
+        super.onStop()
     }
 
     override fun onPause() { webView.onPause(); webView.pauseTimers(); super.onPause() }
@@ -244,7 +275,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         fileChooserCallback?.onReceiveValue(null); fileChooserCallback = null
         pendingWebPermission?.deny(); pendingWebPermission = null
-        webView.removeJavascriptInterface("AndroidFileBridge")
+        WebViewCompat.removeWebMessageListener(webView, "OrtoNubeNative")
+        WebViewCompat.removeWebMessageListener(webView, "AndroidFileBridge")
         webView.destroy()
         super.onDestroy()
     }
