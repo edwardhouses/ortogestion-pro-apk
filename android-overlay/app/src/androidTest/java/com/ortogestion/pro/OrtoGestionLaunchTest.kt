@@ -4,6 +4,8 @@ import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
+import org.json.JSONObject
+import org.json.JSONTokener
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
@@ -117,11 +119,18 @@ class OrtoGestionLaunchTest {
                 }, 1500)
             }
             assertTrue("Encrypted IndexedDB probe timed out", latch.await(40, TimeUnit.SECONDS))
-            val json = result.get() ?: ""
-            assertTrue("IndexedDB patient persistence failed: $json", json.contains("indexedDb") && json.contains("patientRoundTrip"))
-            assertTrue("Encrypted image persistence failed: $json", json.contains("imageRoundTrip"))
-            assertTrue("Patient data was not encrypted at rest: $json", json.contains("encryptedAtRest"))
-            assertTrue("Test cleanup failed: $json", !json.contains("cleanupError"))
+            val encoded = result.get() ?: ""
+            val payload = try {
+                val decoded = JSONTokener(encoded).nextValue() as? String ?: encoded
+                JSONObject(decoded)
+            } catch (e: Exception) {
+                throw AssertionError("Invalid persistence probe response: $encoded", e)
+            }
+            assertTrue("IndexedDB was unavailable: $payload", payload.optBoolean("indexedDb"))
+            assertTrue("Patient did not survive encrypted save/reload: $payload", payload.optBoolean("patientRoundTrip"))
+            assertTrue("Encrypted image did not survive save/reload: $payload", payload.optBoolean("imageRoundTrip"))
+            assertTrue("Patient data was not encrypted at rest: $payload", payload.optBoolean("encryptedAtRest"))
+            assertTrue("Test cleanup failed: $payload", !payload.has("cleanupError"))
         } finally {
             scenario.close()
         }
