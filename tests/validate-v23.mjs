@@ -22,7 +22,7 @@ assert.match(html, /El registro de usuarios está dañado; se bloquea el acceso/
 assert.match(html, /No se pudo leer el almacenamiento de autenticación/, 'login must stop safely when authentication storage cannot be read');
 assert.match(html, /reject\(r\.error\|\|new Error\('No se pudo abrir IndexedDB/, 'IndexedDB open failures must reject instead of silently switching to a potentially stale local store');
 assert.match(html, /La apertura de IndexedDB está bloqueada/, 'blocked IndexedDB must surface a recoverable error instead of falling back silently');
-assert.match(html, /Colección de imágenes del paciente/, 'image collections must be validated before persistence');
+assert.match(html, /colección de imágenes del paciente/i, 'image collections must be validated before persistence');
 assert.match(html, /Identificador de imagen duplicado en el paciente/, 'duplicate image IDs must be rejected to prevent encrypted blob collisions');
 assert.match(html, /no contiene datos ni referencia cifrada/, 'image records without payload or encrypted blob reference must be rejected');
 
