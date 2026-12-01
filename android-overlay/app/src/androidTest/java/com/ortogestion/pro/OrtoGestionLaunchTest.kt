@@ -95,14 +95,28 @@ class OrtoGestionLaunchTest {
             scenario.onActivity { activity ->
                 val webView = webViewOf(activity)
                 webView.postDelayed({
-                    val javascript = """(async()=>{let originalKey=cryptoKey;let outcome={};try{await IDBP;cryptoKey=await generateDEK();const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jFZsAAAAASUVORK5CYII=';const patient={id:'ci-test-'+Date.now(),nombre:'Paciente de prueba',imagenes:[{id:'img-1',tipo:'rx',dataUrl:image}],mediciones:[],visitas:[],tratamientos:[]};await saveData({schema:SCHEMA_VERSION,pacientes:[patient],productos:[],movimientos:[],plantillas:[]});const stored=await idbReadRecord('main');const restored=await loadData();const found=restored.pacientes.find(p=>p.id===patient.id);outcome={indexedDb:!!(await IDBP),patientRoundTrip:!!found&&found.nombre===patient.nombre,imageRoundTrip:!!(found&&found.imagenes&&found.imagenes[0]&&found.imagenes[0].dataUrl&&found.imagenes[0].dataUrl.startsWith('data:image/png;base64,')),encryptedAtRest:typeof stored==='string'&&!stored.includes('Paciente de prueba')};}catch(e){outcome={error:String(e&&e.message||e)};}finally{try{if(cryptoKey)await saveData({schema:SCHEMA_VERSION,pacientes:[],productos:[],movimientos:[],plantillas:[]});}catch(e){outcome.cleanupError=String(e&&e.message||e);}cryptoKey=originalKey;}return JSON.stringify(outcome);})()"""
-                    webView.evaluateJavascript(javascript) {
-                        result.set(it)
-                        latch.countDown()
+                    val javascript = """window.__ogCiResult=null;(async()=>{let originalKey=cryptoKey;let outcome={};try{await IDBP;cryptoKey=await generateDEK();const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jFZsAAAAASUVORK5CYII=';const patient={id:'ci-test-'+Date.now(),nombre:'Paciente de prueba',imagenes:[{id:'img-1',tipo:'rx',dataUrl:image}],mediciones:[],visitas:[],tratamientos:[]};await saveData({schema:SCHEMA_VERSION,pacientes:[patient],productos:[],movimientos:[],plantillas:[]});const stored=await idbReadRecord('main');const restored=await loadData();const found=restored.pacientes.find(p=>p.id===patient.id);outcome={indexedDb:!!(await IDBP),patientRoundTrip:!!found&&found.nombre===patient.nombre,imageRoundTrip:!!(found&&found.imagenes&&found.imagenes[0]&&found.imagenes[0].dataUrl&&found.imagenes[0].dataUrl.startsWith('data:image/png;base64,')),encryptedAtRest:typeof stored==='string'&&!stored.includes('Paciente de prueba')};}catch(e){outcome={error:String(e&&e.message||e)};}finally{try{if(cryptoKey)await saveData({schema:SCHEMA_VERSION,pacientes:[],productos:[],movimientos:[],plantillas:[]});}catch(e){outcome.cleanupError=String(e&&e.message||e);}cryptoKey=originalKey;}return JSON.stringify(outcome);})().then(v=>{window.__ogCiResult=v;},e=>{window.__ogCiResult=JSON.stringify({error:String(e)});});"""
+                    webView.evaluateJavascript(javascript, null)
+                    val deadline = System.currentTimeMillis() + 35000
+                    val poller = object : Runnable {
+                        override fun run() {
+                            webView.evaluateJavascript("window.__ogCiResult || null") { value ->
+                                if (value != null && value != "null") {
+                                    result.set(value)
+                                    latch.countDown()
+                                } else if (System.currentTimeMillis() >= deadline) {
+                                    result.set("TIMEOUT")
+                                    latch.countDown()
+                                } else {
+                                    webView.postDelayed(this, 250)
+                                }
+                            }
+                        }
                     }
+                    webView.postDelayed(poller, 250)
                 }, 1500)
             }
-            assertTrue("Encrypted IndexedDB probe timed out", latch.await(30, TimeUnit.SECONDS))
+            assertTrue("Encrypted IndexedDB probe timed out", latch.await(40, TimeUnit.SECONDS))
             val json = result.get() ?: ""
             assertTrue("IndexedDB patient persistence failed: $json", json.contains("indexedDb") && json.contains("patientRoundTrip"))
             assertTrue("Encrypted image persistence failed: $json", json.contains("imageRoundTrip"))
