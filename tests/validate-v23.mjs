@@ -134,6 +134,10 @@ assert.ok(restoreFn.indexOf('const backupAuditCheck=await verifyAuditChain()') <
 assert.ok(restoreFn.indexOf("type:'confirm'") < restoreFn.indexOf('await saveData(next)'), 'restore must not write data before explicit confirmation');
 assert.ok(restoreFn.includes('ERROR CRÍTICO: falló la restauración y también la recuperación automática'), 'restore must clearly warn if rollback also fails');
 assert.ok(restoreFn.includes('Respaldo rechazado: contiene imágenes incompletas, duplicadas o inválidas'), 'restore must reject malformed or duplicate image records before persistence');
+assert.ok(restoreFn.includes('previousAuditHead:previousAudit.length?previousAudit[previousAudit.length-1].hash:null'), 'restore event must anchor the pre-restore audit-chain head');
+assert.ok(restoreFn.includes('restoredAuditHead:parsed.audit.length?parsed.audit[parsed.audit.length-1].hash:null'), 'restore event must anchor the imported audit-chain head');
+assert.ok(restoreFn.includes('archivo de auditoría (.ogaudit)'), 'restore confirmation must tell users to archive the prior audit separately');
+
 
 assert.match(html, /ANB inconsistente/, 'SNA minus SNB must be checked against entered ANB');
 assert.match(html, /boltonSumsIncoherent/, 'anterior Bolton sums must be checked against total arch sums');
