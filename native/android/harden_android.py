@@ -30,6 +30,7 @@ once('        webView.addJavascriptInterface(nubeBridge, "OrtoNube")\n', """    
         }
 """, "registro del puente Google Drive limitado por origen")
 once('        webView.removeJavascriptInterface("OrtoNube")', '        WebViewCompat.removeWebMessageListener(webView, "OrtoNubeNative")', "eliminación del puente Drive al destruir la vista")
+once('        webView.removeJavascriptInterface("AndroidFileBridge")', '        WebViewCompat.removeWebMessageListener(webView, "AndroidFileBridge")', "eliminación del puente de archivos al destruir la vista")
 once('        webView.addJavascriptInterface(DownloadBridge(), "AndroidFileBridge")\n', """        // Puente limitado al origen local de la aplicación y a su documento principal.
         WebViewCompat.addWebMessageListener(
             webView,
