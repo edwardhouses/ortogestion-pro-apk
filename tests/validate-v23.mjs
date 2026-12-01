@@ -59,6 +59,7 @@ assert.match(html, /name="consentRelation"/, 'consent evidence must capture sign
 assert.match(html, /name="consentDate"/, 'consent evidence must capture signature date');
 assert.match(html, /name="consentText"/, 'consent evidence must retain the exact consent text applied');
 assert.match(html, /name="consentSupportId"/, 'consent evidence must link to the signed document image');
+assert.match(html, /Verificado con soporte/, 'patient summary must distinguish verified consent from pending or absent evidence');
 assert.match(html, /status:supportImage\?'registrado':'pendiente_soporte'/, 'consent must not be marked verified without an attached support image');
 assert.match(html, /img\.tipo==='consent'/, 'consent support references must resolve to a consent-type patient image');
 assert.match(html, /\['foto','rx','modelo','consent'\]/, 'patient gallery must support encrypted signed-consent images');
