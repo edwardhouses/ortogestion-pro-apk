@@ -61,7 +61,7 @@ assert.match(androidV23Checks, /uploadType=resumable/, 'Android v2.3 integration
 assert.match(androidOverlayGradle, /AndroidJUnitRunner/, 'Android app must configure instrumentation runner');
 assert.match(androidInstrumentation, /appOpensAndLoadsCanonicalClinicalWebApp/, 'Android emulator smoke test must load the real app');
 assert.match(androidInstrumentation, /calcOrto/, 'Android emulator smoke test must verify clinical JavaScript loaded');
-assert.match(androidOverlayMain, /OrtoGestionProAndroid\\/2\\.3/, 'Android WebView user agent must identify v2.3');
+assert.ok(androidOverlayMain.includes('OrtoGestionProAndroid/2.3'), 'Android WebView user agent must identify v2.3');
 assert.match(android, /reactivecircus\/android-emulator-runner@v2/, 'individual Android workflow must run emulator instrumentation');
 assert.match(all, /reactivecircus\/android-emulator-runner@v2/, 'combined workflow must run emulator instrumentation');
 assert.match(windowsMain, /protocol\.handle/, 'Windows must use the restricted local protocol handler');
