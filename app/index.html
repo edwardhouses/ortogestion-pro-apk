@@ -2267,7 +2267,7 @@ async function aplicarRespaldoParsed(parsed,backupWasEncrypted){
     if(!backupAuditCheck.ok){showAppAlert('Respaldo rechazado: la cadena de auditoría no supera la verificación (entrada '+backupAuditCheck.idx+'). No se modificó la base actual.');return;}
   }catch(e){auditCache=previousAuditCache;showAppAlert('No se pudo verificar la auditoría del respaldo. No se modificó la base actual.');return;}
   if(parsed.config!=null&&(typeof parsed.config!=='object'||Array.isArray(parsed.config))){showAppAlert('Respaldo rechazado: la configuración tiene un formato inválido. No se modificó la base actual.');return;}
-  if(!await showAppDialog({type:'confirm',message:'Se reemplazarán TODOS los datos actuales. Se recomienda exportar un respaldo antes de continuar. ¿Confirmas la restauración?'}))return;
+  if(!await showAppDialog({type:'confirm',message:'Se reemplazarán TODOS los datos actuales y la cadena local pasará a la cadena del respaldo. Antes de continuar, exporta un respaldo y el archivo de auditoría (.ogaudit). La restauración registrará la huella de la cadena anterior y de la importada. ¿Confirmas?'}))return;
   const previous=data,previousAudit=previousAuditCache.slice(),previousConfig=CONFIG,previousAuditIntegrity=auditIntegrityOk;
   try{
     auditCache=parsed.audit.slice();auditIntegrityOk=true;
@@ -2276,7 +2276,7 @@ async function aplicarRespaldoParsed(parsed,backupWasEncrypted){
     data=next;
     if(parsed.config){CONFIG={...DEFAULT_CONFIG,...parsed.config};saveConfig(CONFIG);}
     await persistAuditChain();
-    await appendAudit('import_backup',null,{pacientes:data.pacientes.length,formatoCifrado:backupWasEncrypted});
+    await appendAudit('import_backup',null,{pacientes:data.pacientes.length,formatoCifrado:backupWasEncrypted,previousAuditCount:previousAudit.length,previousAuditHead:previousAudit.length?previousAudit[previousAudit.length-1].hash:null,restoredAuditCount:parsed.audit.length,restoredAuditHead:parsed.audit.length?parsed.audit[parsed.audit.length-1].hash:null,anchorNote:'La huella anterior se conserva como referencia verificable; el archivo .ogaudit previo debe archivarse para consultar la cadena completa anterior.'});
     showAppAlert('Importación completada.');
     renderDashboard();showView('dashboard');
   }catch(e){
