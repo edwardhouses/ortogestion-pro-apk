@@ -1746,9 +1746,7 @@ function calcOrto(f,patient){
   return {html:out.join('<br>')||'Introduce valores para ver cálculos.',calc:r,escuela,biotipo,fecha,denticion,edad:age,normVersion:NORM_VERSION};
 }
 
-const RIESGO_LIMITES={impa:{bajo:85,alto:100,criticoBajo:80,criticoAlto:105,msg:'IMPA fuera del intervalo de cribado configurado; no equivale a un límite de seguridad individual'},sngo:{bajo:22,alto:40,criticoBajo:18,criticoAlto:45,msg:'SN-GoGn extremo'},fma:{bajo:18,alto:32,criticoBajo:14,criticoAlto:38,msg:'FMA extremo'},anb:{bajo:-2,alto:6,criticoBajo:-4,criticoAlto:8,msg:'ANB extremo'},overjet:{bajo:0,alto:6,criticoBajo:-2,criticoAlto:10,msg:'Overjet extremo'},overbite:{bajo:0,alto:5,criticoBajo:-2,criticoAlto:7,msg:'Overbite extremo'},inter:{bajo:120,alto:145,criticoBajo:110,criticoAlto:155,msg:'Interincisal fuera de rango'},wits:{bajo:-3,alto:3,criticoBajo:-6,criticoAlto:6,msg:'Wits extremo'}};
-function evaluarRiesgo(vals){const alertas=[];Object.keys(RIESGO_LIMITES).forEach(k=>{const v=vals[k];if(v==null||isNaN(v))return;const L=RIESGO_LIMITES[k];if(v<=L.criticoBajo||v>=L.criticoAlto)alertas.push({nivel:3,k,v,msg:L.msg});else if(v<L.bajo||v>L.alto)alertas.push({nivel:2,k,v,msg:L.msg});});return alertas;}
-
+/* Thresholds de cribado no validados retirados: no se usan para clasificar riesgo clínico. */
 /* Data */
 let data=null,currentId=null,editingId=null;
 async function loadData(){
