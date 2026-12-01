@@ -49,15 +49,20 @@ async function createWindow() {
     try {
       const filePath = await resolveAppAsset(root, url.pathname);
       const data = request.method === "HEAD" ? null : await fs.readFile(filePath);
-      return new Response(data, {
+      // Response usa un Uint8Array explícito para evitar incompatibilidades
+      // entre Buffer de Node y BodyInit del runtime Chromium/Electron.
+      const body = data === null ? null : new Uint8Array(data);
+      return new Response(body, {
         headers: {
           "Content-Type": MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream",
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "no-store"
         }
       });
-    } catch {
-      return new Response("Not found", { status: 404 });
+    } catch (error) {
+      // No ocultar fallos de lectura/ruta: quedan en electron-process.log del E2E.
+      console.error("Fallo al servir recurso de OrtoGestión:", request.url, error && error.stack || error);
+      return new Response("No se pudo cargar el recurso local", { status: 500 });
     }
   });
 
