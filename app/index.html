@@ -766,6 +766,12 @@ tr:hover td{background:#f8fafc}
                 <label style="display:flex;gap:.5rem;align-items:flex-start"><input type="checkbox" name="consentDatos"> Consentimiento de tratamiento de datos personales (con soporte)</label>
                 <label style="display:flex;gap:.5rem;align-items:flex-start"><input type="checkbox" name="consentImagenes"> Consentimiento de uso de imágenes clínicas (con soporte)</label>
               </div>
+              <div class="campo"><label>Firmante del consentimiento</label><input type="text" name="consentSigner" maxlength="160"></div>
+              <div class="campo"><label>Relación con el paciente</label><select name="consentRelation"><option value="">—</option><option value="Paciente">Paciente</option><option value="Madre/padre">Madre/padre</option><option value="Tutor legal">Tutor legal</option><option value="Representante legal">Representante legal</option><option value="Otro autorizado">Otro autorizado</option></select></div>
+              <div class="campo"><label>Fecha de firma</label><input type="date" name="consentDate"></div>
+              <div class="campo"><label>ID de imagen del consentimiento</label><input type="text" name="consentSupportId" maxlength="128" placeholder="ID de galería; tipo Consentimiento"></div>
+              <div class="campo full"><label>Texto o versión exacta del consentimiento aplicado</label><textarea name="consentText" rows="3" placeholder="Pegar el texto aprobado por la clínica y la jurisdicción aplicable"></textarea></div>
+              <div class="campo full"><p style="font-size:.8rem;color:#92400e">Para adjuntar el documento firmado, súbelo primero a la galería del paciente con tipo «consent». Copia su ID aquí y guarda de nuevo. Sin documento adjunto, el consentimiento queda pendiente de soporte y no se marca como verificado.</p></div>
 
               <div class="campo full"><label>Notas clínicas</label><textarea name="notas" rows="3"></textarea></div>
             </div>
