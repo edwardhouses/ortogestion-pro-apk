@@ -166,6 +166,12 @@ assert.match(androidHardeningTests, /main-frame restriction/, 'Android hardening
 assert.match(androidHardening, /OrtoNubeNative/, 'Android hardening must expose Drive only through WebMessageListener');
 assert.doesNotMatch(androidNubeBridge, /@JavascriptInterface/, 'Drive bridge must not expose JavaScriptInterface methods');
 assert.match(androidNubeBridge, /fun handleMessage/, 'Drive bridge must validate and dispatch bounded messages');
+assert.match(androidOverlayMain, /WebViewCompat\.addWebMessageListener/, 'Android must register the Drive bridge with WebMessageListener');
+assert.match(androidOverlayMain, /"OrtoNubeNative"/, 'Android native bridge name must match the HTML postMessage shim');
+assert.doesNotMatch(androidOverlayMain, /addJavascriptInterface\(nubeBridge/, 'Drive must not be exposed through addJavascriptInterface');
+assert.match(androidNubeBridge, /sourceOrigin\.scheme != "https"/, 'Drive bridge must reject non-HTTPS origins');
+assert.match(androidNubeBridge, /sourceOrigin\.host != "appassets\.androidplatform\.net"/, 'Drive bridge must accept only the packaged app origin');
+assert.match(androidNubeBridge, /!isMainFrame/, 'Drive bridge must reject subframe messages');
 assert.match(androidOverlayGradle, /versionCode = 23/, 'Android overlay must set versionCode 23');
 assert.doesNotMatch(androidOverlayGradle, /applicationIdSuffix/, 'Android debug package must retain the stable application ID for in-place upgrades');
 assert.match(androidOverlayManifest, /android.permission.CAMERA/, 'Android overlay must retain QR camera permission');
