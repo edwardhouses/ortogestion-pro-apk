@@ -46,7 +46,8 @@ assert.ok(restoreFn.includes('Respaldo rechazado: contiene imágenes incompletas
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
-  'function canDeleteClinical', 'function canManageUsers', 'async function exportAll',
+  'function canDeleteClinical', 'function canManageUsers',
+  'auditIntegrityOk&&!!currentUser&&[\'ortodoncista\',\'admin\'].includes(currentUser.role)', 'async function exportAll',
   'async function importAll', 'function appendAudit', 'Mediciones por dientes',
   'Mediciones transversales', 'Odontograma (FDI)', 'Visitas (SOAP)',
   'Periodoncia', 'Reabsorción radicular', 'ATM', 'Retención'
