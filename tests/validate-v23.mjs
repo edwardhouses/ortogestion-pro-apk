@@ -118,6 +118,7 @@ assert.match(windowsSecurity, /isInsideAsar/, 'Windows asset resolver must suppo
 assert.match(windowsSecurityTests, /sirve recursos dentro de app\.asar/, 'Windows security tests must cover packaged ASAR assets');
 assert.match(windowsE2E, /getFreePort/, 'Windows E2E must reserve an ephemeral CDP port instead of colliding with another process');
 assert.match(windowsE2E, /connectToCdp/, 'Windows E2E must retry CDP connection while Electron starts');
+assert.match(windowsE2E, /consent legal bloquea el acceso/, 'Windows E2E must verify the legal consent gate before account setup');
 assert.doesNotMatch(windowsE2E, /remote-debugging-port=9222/, 'Windows E2E must not use a shared fixed CDP port');
 assert.match(windowsMain, /nodeIntegration: false/, 'Windows must disable Node integration in the renderer');
 assert.match(windowsMain, /contextIsolation: true/, 'Windows must isolate renderer context');
