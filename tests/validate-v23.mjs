@@ -113,6 +113,8 @@ assert.match(html, /function canManageUsers\(\)\{return !!currentUser&&\['ortodo
 const exportStart = html.indexOf('async function exportAll()');
 const exportEnd = html.indexOf('async function importAll(', exportStart);
 assert.ok(exportStart >= 0 && exportEnd > exportStart && html.slice(exportStart, exportEnd).includes('!canManageUsers()'), 'backup export must enforce the management role');
+const importStart=html.indexOf('async function importAll(');const importEnd=html.indexOf('async function aplicarRespaldoParsed(',importStart);const importFn=html.slice(importStart,importEnd);assert.ok(importFn.includes('!canManageUsers()')&&!importFn.includes('puedeEscribir()'), 'authorized users must be able to restore backups in read-only license mode for data recovery');
+
 const auditExportStart = html.indexOf('async function exportAudit()');
 const auditExportEnd = html.indexOf('/* Form */', auditExportStart);
 assert.ok(auditExportStart >= 0 && auditExportEnd > auditExportStart && html.slice(auditExportStart, auditExportEnd).includes('!canManageUsers()'), 'audit export must enforce the management role');
