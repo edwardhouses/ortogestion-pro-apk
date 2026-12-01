@@ -1562,7 +1562,10 @@ async function guardarUsuarioUI(){
     const dekWrap=await wrapDEKWithPassword(rawDEK,p1,salt);
     users.push({user,nombre,role,salt,hash,dekWrap,created:Date.now()});
   }
+  const previousUsers=loadUsers().map(u=>({...u}));
   if(!saveUsers(users)){showAppAlert('No se pudo guardar.');return;}
+  try{await appendAudit(_editingUser?'editar_usuario':'crear_usuario',null,{usuario:user,rol:role});}
+  catch(e){saveUsers(previousUsers);showAppAlert('No se pudo registrar el cambio de usuario en la auditoría. Se revirtió la modificación: '+e.message);return;}
   cerrarFormUsuario();renderUsuarios();
   showAppAlert('Usuario guardado.');
 }
@@ -1577,7 +1580,10 @@ async function eliminarUsuario(user){
   }
   if(!await showAppDialog({type:'confirm',message:'¿Eliminar usuario '+user+'?'}))return;
   const next=users.filter(u=>u.user!==user);
-  saveUsers(next);renderUsuarios();
+  if(!saveUsers(next)){showAppAlert('No se pudo eliminar el usuario.');return;}
+  try{await appendAudit('eliminar_usuario',null,{usuario:user,rol:target?target.role:'desconocido'});}
+  catch(e){saveUsers(users);showAppAlert('No se pudo registrar la eliminación en la auditoría. Se revirtió el cambio: '+e.message);return;}
+  renderUsuarios();
 }
 
 
