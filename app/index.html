@@ -1644,16 +1644,6 @@ const AJUSTE_BIOTIPO={};
 function normsForSchool(s){return NORMAS[s]||NORMAS.steiner;}
 function classifyZ(v,mean,sd,zUmbral){const z=(v-mean)/sd;const abs=Math.abs(z);if(abs<=1)return{nivel:'normal',z:+z.toFixed(2)};if(abs<=zUmbral)return{nivel:'vigilar',z:+z.toFixed(2)};return{nivel:'fuera',z:+z.toFixed(2)};}
 
-/* Moyers */
-const MOYERS_TABLE={
-  75:{inf:[20.0,20.4,20.8,21.2,21.6,22.0,22.4,22.8,23.2,23.6,24.0,24.4,24.8,25.2,25.6,26.0,26.4,26.8,27.2,27.6,28.0,28.4],sup:[18.9,19.3,19.7,20.1,20.5,20.9,21.3,21.7,22.1,22.5,22.9,23.3,23.7,24.1,24.5,24.9,25.3,25.7,26.1,26.5,26.9,27.3]},
-  50:{inf:[19.6,20.0,20.4,20.8,21.2,21.6,22.0,22.4,22.8,23.2,23.6,24.0,24.4,24.8,25.2,25.6,26.0,26.4,26.8,27.2,27.6,28.0],sup:[18.5,18.9,19.3,19.7,20.1,20.5,20.9,21.3,21.7,22.1,22.5,22.9,23.3,23.7,24.1,24.5,24.9,25.3,25.7,26.1,26.5,26.9]},
-  85:{inf:[20.4,20.8,21.2,21.6,22.0,22.4,22.8,23.2,23.6,24.0,24.4,24.8,25.2,25.6,26.0,26.4,26.8,27.2,27.6,28.0,28.4,28.8],sup:[19.3,19.7,20.1,20.5,20.9,21.3,21.7,22.1,22.5,22.9,23.3,23.7,24.1,24.5,24.9,25.3,25.7,26.1,26.5,26.9,27.3,27.7]},
-  95:{inf:[20.8,21.2,21.6,22.0,22.4,22.8,23.2,23.6,24.0,24.4,24.8,25.2,25.6,26.0,26.4,26.8,27.2,27.6,28.0,28.4,28.8,29.2],sup:[19.7,20.1,20.5,20.9,21.3,21.7,22.1,22.5,22.9,23.3,23.7,24.1,24.5,24.9,25.3,25.7,26.1,26.5,26.9,27.3,27.7,28.1]},
-  65:{inf:[19.8,20.2,20.6,21.0,21.4,21.8,22.2,22.6,23.0,23.4,23.8,24.2,24.6,25.0,25.4,25.8,26.2,26.6,27.0,27.4,27.8,28.2],sup:[18.7,19.1,19.5,19.9,20.3,20.7,21.1,21.5,21.9,22.3,22.7,23.1,23.5,23.9,24.3,24.7,25.1,25.5,25.9,26.3,26.7,27.1]}
-};
-function moyersPredict(sum,pct,arc){const t=MOYERS_TABLE[String(pct||75)];if(!t||!Number.isFinite(sum)||sum<19.5||sum>30)return null;const arr=arc==='sup'?t.sup:t.inf;const step=0.5;const idx=(sum-19.5)/step;const i0=Math.floor(idx),i1=Math.min(arr.length-1,i0+1);const tt=idx-i0;return +(arr[i0]*(1-tt)+arr[i1]*tt).toFixed(1);}
-
 function ageOnDate(nac,fecha){if(!nac)return null;const b=new Date(nac+'T00:00:00');const t=fecha?new Date(fecha+'T00:00:00'):new Date();let a=t.getFullYear()-b.getFullYear();const m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a;}
 
 function calcOrto(f,patient){
