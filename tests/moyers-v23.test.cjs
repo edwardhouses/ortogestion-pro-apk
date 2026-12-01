@@ -73,6 +73,8 @@ assert.match(html, /name="moyPercentil"/);
 assert.match(html, /name="moyLado"/);
 assert.match(html, /FDI 31, 32, 41 y 42/);
 assert.match(html, /moyersSide:f\.moyLado\?f\.moyLado\.value/);
+assert.match(html, /spaceSideMissing=true/);
+assert.match(html, /Selecciona el lado derecho o izquierdo del espacio disponible/);
 assert.match(html, /side:moySide\|\|null/);
 assert.doesNotMatch(html, /75\.º \(uso clínico habitual\)/);
 assert.match(html, /Moyers \$\{moyPercentile\}\.º percentil/);
