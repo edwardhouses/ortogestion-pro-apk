@@ -2081,15 +2081,90 @@ function renderSemaforo(p){
 
 /* Guiada */
 function renderGuiada(p){if(!p.guiada)p.guiada={problemas:'',objetivos:'',plan:''};document.getElementById('guiadaProblemas').value=p.guiada.problemas||'';document.getElementById('guiadaObjetivos').value=p.guiada.objetivos||'';document.getElementById('guiadaPlan').value=p.guiada.plan||'';}
-async function generarGuiada(p){const fields=['guiadaProblemas','guiadaObjetivos','guiadaPlan'].map(id=>document.getElementById(id));if(fields.some(el=>el&&el.value.trim())&&!await showAppDialog({type:'confirm',message:'La guía contiene texto previo. ¿Quieres reemplazarlo por un nuevo borrador automático? El texto actual no se guardará automáticamente.'}))return;const last=(p.mediciones||[]).slice().sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];const probs=[],objs=[];if(last){if(last.anb!=null&&last.anb>4)probs.push('ANB elevado: posible patrón Clase II; confirmar con Wits, rotación mandibular y evaluación clínica');if(last.anb!=null&&last.anb<0)probs.push('ANB reducido/negativo: posible patrón Clase III; confirmar con Wits y evaluación clínica');if(last.overjet!=null&&last.overjet>4)probs.push('Overjet aumentado');if(last.overbite!=null&&(last.overbite>4||last.overbite<0))probs.push('Overbite fuera de rango');if(last.boltonTotal!=null&&Math.abs(last.boltonTotal-91.3)>1.91)probs.push('Discrepancia de Bolton');if(last.discSup!=null&&last.discSup<0)probs.push(`Déficit de espacio superior (${Math.abs(last.discSup)} mm)`);if(last.discInf!=null&&last.discInf<0)probs.push(`Déficit de espacio inferior (${Math.abs(last.discInf)} mm)`);if(last.impa!=null&&(last.impa<85||last.impa>100))probs.push('IMPA fuera del intervalo de referencia configurado; valorar compensación dentoalveolar');if(last.sngo!=null&&(last.sngo<22||last.sngo>40))probs.push('SN-GoGn fuera del intervalo de referencia configurado; valorar patrón vertical clínicamente');}
-if(p.placa!=null&&p.placa>25)probs.push('Control de placa deficiente');if(p.denticion==='mixta')objs.push('Coordinar recambio dental');if(p.cvm&&+p.cvm>=3&&+p.cvm<=4)objs.push('Valorar momento de crecimiento y potencial de modificación según diagnóstico individual');objs.push('Alineación y nivelación');if(probs.some(x=>x.includes('Overjet')||x.includes('Bolton')||x.includes('Déficit')))objs.push('Cierre de espacios / coordinación de arcos');objs.push('Acabado y retención');
-const plan=`BORRADOR DE PLANTILLA — NO ES UNA PRESCRIPCIÓN NI UN PLAN TERAPÉUTICO VALIDADO. Revisar historia médica, alergias, periodoncia, ATM, reabsorción radicular, adherencia, crecimiento, preferencias y consentimiento antes de definir cualquier fase.
+async function generarGuiada(p){
+  const fields=['guiadaProblemas','guiadaObjetivos','guiadaPlan'].map(id=>document.getElementById(id));
+  if(fields.some(el=>el&&el.value.trim())&&!await showAppDialog({type:'confirm',message:'La guía contiene texto previo. ¿Quieres reemplazarlo por un nuevo borrador automático? El texto actual no se guardará automáticamente.'}))return;
+  const probs=[],objs=[];
+  const last=(p.mediciones||[]).slice().sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')))[0];
+  if(last){
+    if(last.anb!=null&&last.anb>4)probs.push('ANB elevado: posible patrón Clase II; confirmar con Wits, rotación mandibular y evaluación clínica');
+    if(last.anb!=null&&last.anb<0)probs.push('ANB reducido/negativo: posible patrón Clase III; confirmar con Wits y evaluación clínica');
+    if(last.overjet!=null&&last.overjet>4)probs.push('Overjet aumentado');
+    if(last.overbite!=null&&(last.overbite>4||last.overbite<0))probs.push('Overbite fuera de rango');
+    if(last.boltonTotal!=null&&Math.abs(last.boltonTotal-91.3)>1.91)probs.push('Discrepancia de Bolton que requiere interpretación clínica');
+    if(last.moyersDiscSup!=null&&last.moyersDiscSup<0)probs.push(`Déficit maxilar de espacio frente a estimación Moyers (${Math.abs(last.moyersDiscSup)} mm/cuadrante; percentil ${last.moyers?.percentile||last.moyersPercentile||'no registrado'})`);
+    if(last.moyersDiscInf!=null&&last.moyersDiscInf<0)probs.push(`Déficit mandibular de espacio frente a estimación Moyers (${Math.abs(last.moyersDiscInf)} mm/cuadrante; percentil ${last.moyers?.percentile||last.moyersPercentile||'no registrado'})`);
+    if(last.discSup!=null&&last.discSup<0)probs.push(`Déficit de espacio superior según Tanaka-Johnston (${Math.abs(last.discSup)} mm/cuadrante)`);
+    if(last.discInf!=null&&last.discInf<0)probs.push(`Déficit de espacio inferior según Tanaka-Johnston (${Math.abs(last.discInf)} mm/cuadrante)`);
+    if(last.impa!=null&&(last.impa<85||last.impa>100))probs.push('IMPA fuera del intervalo de referencia configurado; valorar compensación dentoalveolar');
+    if(last.sngo!=null&&(last.sngo<22||last.sngo>40))probs.push('SN-GoGn fuera del intervalo de referencia configurado; valorar patrón vertical clínicamente');
+  }
+  const cr=p.clinicalRecords||{};
+  const perio=Array.isArray(cr.periodontal)?cr.periodontal:[];
+  if(perio.length){
+    const latestDate=perio.reduce((d,r)=>String(r.date||'')>d?String(r.date||''):d,'');
+    const current=perio.filter(r=>String(r.date||'')===latestDate);
+    const sites=current.flatMap(r=>Array.isArray(r.sites)?r.sites:[]);
+    const bop=sites.filter(x=>x.bop).length,supp=sites.filter(x=>x.suppuration).length;
+    const pd=sites.map(x=>x.pd).filter(Number.isFinite),cal=sites.map(x=>x.cal).filter(Number.isFinite);
+    if(supp)probs.push(`Periodoncia (${latestDate}): supuración registrada en ${supp} sitio(s); revisar clínicamente`);
+    if(bop)probs.push(`Periodoncia (${latestDate}): sangrado al sondaje registrado en ${bop} de ${sites.length} sitios; interpretar en contexto clínico`);
+    if(pd.length)probs.push(`Periodoncia (${latestDate}): profundidades de sondaje registradas entre ${Math.min(...pd)} y ${Math.max(...pd)} mm; no se aplican umbrales automáticos`);
+    if(cal.length)probs.push(`Periodoncia (${latestDate}): CAL registrada entre ${Math.min(...cal)} y ${Math.max(...cal)} mm; correlacionar con recesión y diagnóstico periodontal`);
+    if(sites.some(x=>x.plaque))objs.push('Revisar control de placa y educación de higiene oral según hallazgos registrados');
+  }
+  const rootRecords=Array.isArray(cr.reabsorcion)?cr.reabsorcion:[];
+  const rootByTooth=new Map();
+  rootRecords.forEach(r=>{const d=r.data||{},tooth=d.tooth||r.tooth||'sin diente';const prev=rootByTooth.get(tooth);if(!prev||String(r.date||'')>String(prev.date||''))rootByTooth.set(tooth,r);});
+  for(const [tooth,r] of rootByTooth){
+    const d=r.data||{},finding=String(d.finding||'');
+    if(finding==='Reabsorción confirmada por evaluador'||finding==='Sospecha de reabsorción')probs.push(`Reabsorción radicular (${finding.toLowerCase()}) registrada en diente FDI ${tooth} el ${r.date||'sin fecha'}; verificar imagen, método y evolución`);
+  }
+  const atmRecords=Array.isArray(cr.atm)?cr.atm:[];
+  const atm=atmRecords.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  if(atm&&atm.data){
+    const d=atm.data;
+    if(d.pain==='Sí'||d.preauricular==='Sí'||d.temporalHeadache==='Sí'||d.locking&&d.locking!=='No'&&d.locking!=='')probs.push('ATM: síntomas/datos referidos en la última exploración; revisar dolor, bloqueo, apertura y función antes de definir mecánica');
+    if(d.click&&d.click!=='No'&&d.click!=='No evaluado')probs.push(`ATM: chasquido ${d.click.toLowerCase()} registrado; correlacionar con exploración`);
+  }
+  const adherenceRecords=Array.isArray(cr.adherencia)?cr.adherencia:[];
+  const adherence=adherenceRecords.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  if(adherence&&adherence.data){
+    const d=adherence.data;
+    if(d.reportedCompliance==='Bajo'||d.reportedCompliance==='Parcial')probs.push(`Adherencia: cumplimiento ${d.reportedCompliance.toLowerCase()} referido en registro de ${adherence.date||'fecha no disponible'}; revisar barreras y pauta`);
+    if(d.hygiene==='Deficiente'||d.hygiene==='Necesita refuerzo')objs.push('Acordar refuerzo de higiene y seguimiento de adherencia');
+  }
+  if(p.alergias&&String(p.alergias).trim())probs.push('Antecedente de alergias registrado: '+String(p.alergias).trim());
+  if(p.antecedentes&&String(p.antecedentes).trim())probs.push('Revisar antecedentes médicos/medicación: '+String(p.antecedentes).trim());
+  if(p.atm&&p.atm!=='normal')probs.push('Antecedente de ATM en ficha general: '+String(p.atm));
+  if(p.placa!=null&&p.placa>25)probs.push('Índice de placa registrado superior al 25%; interpretar según método e higiene');
+  if(p.denticion==='mixta')objs.push('Coordinar recambio dental y análisis de espacio; revisar discrepancias y percentil utilizado');
+  if(p.cvm&&+p.cvm>=3&&+p.cvm<=4)objs.push('Valorar momento de crecimiento y potencial de modificación según diagnóstico individual');
+  if(!p.tutor&&ageOnDate(p.nacimiento,new Date().toISOString().slice(0,10))!==null&&ageOnDate(p.nacimiento,new Date().toISOString().slice(0,10))<18)probs.push('Paciente menor de edad: verificar tutor/representación legal y consentimiento documentado');
+  const consent=p.consentEvidence||{};
+  if(!['consentTrat','consentDatos','consentImagenes'].every(k=>consent[k]&&consent[k].status==='registrado'))probs.push('Consentimiento: revisar evidencias, firmante, fecha y alcance antes de actuaciones que lo requieran');
+  if(!objs.length)objs.push('Definir objetivos individualizados tras revisar los registros clínicos disponibles');
+  objs.push('Alineación y nivelación solo si está indicada y dentro de límites periodontales y biológicos');
+  if(probs.some(x=>x.includes('Overjet')||x.includes('Bolton')||x.includes('Déficit')))objs.push('Valorar gestión de espacios y coordinación de arcos según diagnóstico');
+  objs.push('Acabado, función y retención con criterios individualizados');
+  const plan=`BORRADOR DE PLANTILLA — NO ES UNA PRESCRIPCIÓN NI UN PLAN TERAPÉUTICO VALIDADO. Se generó a partir de los últimos registros disponibles; verificar fechas, calidad de medición, hallazgos y datos faltantes. No convierte observaciones registradas en diagnósticos.
 
-Fase 1 · Alineación y nivelación — objetivos, mecánica, secuencia y límites biológicos definidos por el ortodoncista.
-Fase 2 · Corrección sagital/transversal y gestión de espacios — solo si está indicada tras el diagnóstico integral.
-Fase 3 · Acabado — criterios individualizados de oclusión, función, periodonto y estabilidad.
-Fase 4 · Retención — tipo, pauta y controles individualizados según riesgo de recidiva.`;
-document.getElementById('guiadaProblemas').value=probs.join('\n');document.getElementById('guiadaObjetivos').value=objs.join('\n');document.getElementById('guiadaPlan').value=plan;}
+CONTEXTO QUE DEBE REVISARSE
+• Historia médica, medicación y alergias.
+• Periodoncia: PD, CAL, BOP, placa y supuración; no se aplican umbrales automáticos.
+• ATM, reabsorción radicular y radiografías comparables.
+• Adherencia, higiene, crecimiento, preferencias y consentimiento.
+• Tutor/representación legal cuando corresponda.
+
+Fase 1 · Diagnóstico integral y control de factores de riesgo — completar la evaluación y resolver incidencias antes de activar mecánicas.
+Fase 2 · Alineación y nivelación — objetivos, mecánica, secuencia y límites biológicos definidos por el ortodoncista.
+Fase 3 · Corrección sagital/transversal y gestión de espacios — solo si está indicada tras el diagnóstico integral.
+Fase 4 · Acabado — criterios individualizados de oclusión, función, periodonto y estabilidad.
+Fase 5 · Retención — tipo, pauta y controles individualizados según riesgo de recidiva.`;
+  document.getElementById('guiadaProblemas').value=probs.join('\\n');
+  document.getElementById('guiadaObjetivos').value=objs.join('\\n');
+  document.getElementById('guiadaPlan').value=plan;
+}
 
 /* Visitas */
 function renderVisitas(p){const c=document.getElementById('lista-visitas');const list=[...(p.visitas||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha));if(!list.length){c.innerHTML='<div class="empty">Sin visitas.</div>';return;}c.innerHTML=list.map(v=>`<div class="med-card"><div class="med-card-header"><strong>${fmt(v.fecha)}</strong><span class="badge badge-cita">${esc(v.tipo||'control')}</span></div>${v.s?`<p style="font-size:.85rem;margin-top:.4rem"><b>S:</b> ${esc(v.s)}</p>`:''}${v.o?`<p style="font-size:.85rem"><b>O:</b> ${esc(v.o)}</p>`:''}${v.a?`<p style="font-size:.85rem"><b>A:</b> ${esc(v.a)}</p>`:''}${v.p?`<p style="font-size:.85rem"><b>P:</b> ${esc(v.p)}</p>`:''}${v.procedimiento?`<p style="font-size:.82rem;color:#475569;margin-top:.3rem">🔧 ${esc(v.procedimiento)}${v.material?' · '+esc(v.material):''}</p>`:''}${v.incidencias?`<p style="font-size:.82rem;color:#92400e;margin-top:.3rem">⚠ ${esc(v.incidencias)}</p>`:''}</div>`).join('');}
