@@ -80,6 +80,16 @@ assert.match(calcFn,/moyersEstimate\(inc,moySex,'maxilla',moyPercentile\)/,'Moye
 assert.match(calcFn,/moyersEstimate\(inc,moySex,'mandible',moyPercentile\)/,'Moyers must calculate the mandibular prediction from the selected percentile');
 assert.ok(calcStart>=0&&calcEnd>calcStart,'clinical norm calculation must be extractable');
 assert.doesNotMatch(calcFn,/classifyZ\(/,'unverified normative references must not produce statistical classifications');
+const semStart=html.indexOf('function renderSemaforo(p){');
+const semEnd=html.indexOf('/* Guiada */',semStart);
+const semFn=html.slice(semStart,semEnd);
+assert.ok(semStart>=0&&semEnd>semStart,'clinical semaforo must be extractable');
+assert.doesNotMatch(semFn,/classifyZ\(|evaluarRiesgo\(/,'unverified norms and unvalidated risk thresholds must not generate semaforo classifications');
+assert.match(semFn,/Supuración registrada en .*nivel:'alerta'/,'recorded suppuration must surface as a clinical alert');
+assert.match(semFn,/Reabsorción radicular confirmada por evaluador.*nivel:'alerta'/,'confirmed root resorption must surface as a clinical alert');
+assert.match(semFn,/BOP presente en .*nivel:'gris'/,'BOP alone must not automatically trigger a yellow risk status');
+assert.match(semFn,/DATOS SIN CLASIFICAR/,'raw clinical measurements must be distinguished from classified results');
+
 assert.match(calcFn,/sin puntuación Z ni semáforo/,'unverified references must be displayed without Z-score traffic lights');
 assert.match(html, /<img src="\$\{esc\(e\.img\.dataUrl\)\}"/, 'timeline image data URLs must be escaped in HTML attributes');
 assert.match(html, /<img src="\$\{esc\(img\.dataUrl\)\}" alt="" loading="lazy">/, 'gallery image data URLs must be escaped in HTML attributes');
