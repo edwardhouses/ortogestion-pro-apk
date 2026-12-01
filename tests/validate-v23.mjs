@@ -158,6 +158,16 @@ for (const marker of [
   'Mediciones transversales', 'Odontograma (FDI)', 'Visitas (SOAP)',
   'Periodoncia', 'Reabsorción radicular', 'ATM', 'Retención'
 ]) assert.ok(html.includes(marker), `Required capability marker missing: ${marker}`);
+assert.match(html, /oj:\[0,9\]/, 'PAR overjet/reverse-overjet range must allow the full UK-PAR categories');
+assert.match(html, /ob:\[0,4\]/, 'PAR overbite/open-bite range must follow UK-PAR categories');
+assert.match(html, /mid:\[0,2\]/, 'PAR midline range must be 0–2');
+assert.match(html, /bucal:\[0,14\]/, 'PAR buccal score must allow both sides and all three planes');
+assert.match(html, /Number\.isInteger\(value\)/, 'PAR scores must be integer categories within their validated ranges');
+assert.match(html, /scoreVersion:'UK-PAR-simplificado-v2'/, 'PAR records must identify the simplified scoring version');
+assert.match(html, /const reduction=\(\(Number\(initial\.total\)-Number\(r\.total\)\)\/Number\(initial\.total\)\)\*100/, 'PAR percentage reduction must use the initial weighted score as denominator');
+assert.match(html, /Gran mejoría \(≥70%\)/, 'PAR outcome must identify the conventional 70 percent improvement threshold');
+assert.match(html, /Reducción respecto al PAR inicial/, 'PAR progress/final records must show percentage reduction when a baseline exists');
+
 
 const deleteStart = html.indexOf("document.getElementById('btn-eliminar')");
 const deleteEnd = html.indexOf('// Historia clínica avanzada', deleteStart);
