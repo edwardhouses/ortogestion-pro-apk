@@ -10,6 +10,8 @@ on:
       - '.github/workflows/android-apk.yml'
       - 'tests/validate-v23.mjs'
       - 'native/android/**'
+      - 'android-overlay/**'
+      - 'tests/android-v23-static.sh'
 
 permissions:
   contents: read
@@ -37,6 +39,11 @@ jobs:
           test -s app/index.html
           unzip -q 'OrtoGestion-Pro-Android-v2.1-cloud-build(2).zip' -d source
           ROOT='source/OrtoGestion-Pro-Android'
+          mkdir -p "$ROOT/app/src/main/java/com/ortogestion/pro"
+          cp android-overlay/app/src/main/java/com/ortogestion/pro/MainActivity.kt "$ROOT/app/src/main/java/com/ortogestion/pro/MainActivity.kt"
+          cp android-overlay/app/src/main/java/com/ortogestion/pro/OrtoNubeBridge.kt "$ROOT/app/src/main/java/com/ortogestion/pro/OrtoNubeBridge.kt"
+          cp android-overlay/app/src/main/AndroidManifest.xml "$ROOT/app/src/main/AndroidManifest.xml"
+          cp android-overlay/app/build.gradle.kts "$ROOT/app/build.gradle.kts"
           test -f "$ROOT/settings.gradle.kts"
           test -f "$ROOT/app/build.gradle.kts"
           mkdir -p "$ROOT/app/src/main/assets/www"
@@ -44,6 +51,7 @@ jobs:
           cmp -s app/index.html "$ROOT/app/src/main/assets/www/index.html"
           python3 native/android/harden_android.py "$ROOT"
           python3 native/android/test_hardening.py "$ROOT"
+          bash tests/android-v23-static.sh "$ROOT"
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -53,9 +61,10 @@ jobs:
           s, n2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "2.3.0"', s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit('No se pudo alinear versionCode/versionName Android a v2.3')
-          if 'debug {' not in s:
-              raise SystemExit('No se encontró buildTypes.debug para separar la APK de v2.3')
-          s = s.replace('debug {', 'debug {\n            applicationIdSuffix = ".v23"', 1)
+          if 'applicationIdSuffix = ".v23"' not in s:
+              if 'debug {' not in s:
+                  raise SystemExit('No se encontró buildTypes.debug para separar la APK de v2.3')
+              s = s.replace('debug {', 'debug {\n            applicationIdSuffix = ".v23"', 1)
           p.write_text(s, encoding='utf-8')
           PY
 
