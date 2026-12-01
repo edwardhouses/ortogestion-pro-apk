@@ -2044,7 +2044,59 @@ function renderConfig(){document.getElementById('cfgDiasActivo').value=CONFIG.di
 async function backupKeyFromPassword(password,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 async function exportAll(){if(!currentUser||!cryptoKey){showAppAlert('Sesión no válida.');return;}const pass=await showAppDialog({type:'prompt',message:'Crea una contraseña exclusiva para este respaldo cifrado (mínimo 12 caracteres). No se puede recuperar si la pierdes.',inputType:'password'});if(pass===null)return;if(pass.length<12){showAppAlert('La contraseña del respaldo debe tener al menos 12 caracteres.');return;}const pass2=await showAppDialog({type:'prompt',message:'Repite la contraseña del respaldo.',inputType:'password'});if(pass!==pass2){showAppAlert('Las contraseñas no coinciden.');return;}const payload={appVersion:APP_VERSION,schema:SCHEMA_VERSION,exportedAt:new Date().toISOString(),exportedBy:currentUser.user,data,audit:getAuditChain(),config:CONFIG};const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await backupKeyFromPassword(pass,salt);const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));const envelope={format:'OrtoGestionEncryptedBackup',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:b64uFromBytes(salt),iv:b64uFromBytes(iv),ciphertext:b64uFromBytes(new Uint8Array(ciphertext))};const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ortogestion_backup_cifrado_'+new Date().toISOString().slice(0,10)+'.ogbackup';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);await appendAudit('export_backup',null,{pacientes:(data.pacientes||[]).length,cifrado:true});}
 async function importAll(file){let backupWasEncrypted=false;if(!canManageUsers()||!puedeEscribir()){showAppAlert('Solo el ortodoncista o administrador puede restaurar respaldos y la licencia debe estar activa.');return;}const text=await file.text();let parsed;try{parsed=JSON.parse(text);}catch(e){showAppAlert('Archivo no válido.');return;}if(parsed&&parsed.format==='OrtoGestionEncryptedBackup'){backupWasEncrypted=true;try{const pass=await showAppDialog({type:'prompt',message:'Introduce la contraseña del respaldo.',inputType:'password'});if(pass===null)return;const key=await backupKeyFromPassword(pass,b64uToBytes(parsed.salt));const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64uToBytes(parsed.iv)},key,b64uToBytes(parsed.ciphertext));parsed=JSON.parse(new TextDecoder().decode(plain));}catch(e){showAppAlert('No se pudo descifrar el respaldo. Comprueba la contraseña y la integridad del archivo.');return;}}else{if(!await showAppDialog({type:'confirm',message:'Este respaldo parece estar en formato antiguo SIN CIFRAR. Contiene datos sanitarios legibles. Impórtalo solo si procede de una fuente confiable y protégelo después. ¿Continuar?'}))return;}await aplicarRespaldoParsed(parsed,backupWasEncrypted);}
-async function aplicarRespaldoParsed(parsed,backupWasEncrypted){if(!parsed||parsed.schema!==SCHEMA_VERSION){showAppAlert('Respaldo incompatible: esta versión solo restaura copias con esquema '+SCHEMA_VERSION+'. No se modificó la base actual.');return;}if(!parsed.data||!Array.isArray(parsed.data.pacientes)){showAppAlert('Estructura no reconocida.');return;}const ids=new Set();for(const p of parsed.data.pacientes){if(!p||typeof p!=='object'||!p.id||!p.nombre||ids.has(p.id)){showAppAlert('Respaldo rechazado: hay pacientes incompletos o identificadores duplicados. No se modificó la base actual.');return;}ids.add(p.id);if(!Array.isArray(p.mediciones))p.mediciones=[];if(!Array.isArray(p.imagenes))p.imagenes=[];if(!Array.isArray(p.visitas))p.visitas=[];}if(!await showAppDialog({type:'confirm',message:'Se reemplazarán TODOS los datos actuales. Se recomienda exportar un respaldo antes de continuar. ¿Confirmas la restauración?'}))return;const previous=data,previousAudit=auditCache.slice(),previousConfig=CONFIG,previousAuditIntegrity=auditIntegrityOk;try{if(Array.isArray(parsed.audit)&&parsed.audit.length){auditCache=parsed.audit;const v=await verifyAuditChain();if(!v.ok)throw new Error('La cadena de auditoría del respaldo no supera la verificación (entrada '+v.idx+').');auditIntegrityOk=true;}const next={...parsed.data,schema:SCHEMA_VERSION};await saveData(next);data=next;if(parsed.config){CONFIG={...DEFAULT_CONFIG,...parsed.config};saveConfig(CONFIG);}if(Array.isArray(parsed.audit)&&parsed.audit.length)await persistAuditChain();await appendAudit('import_backup',null,{pacientes:data.pacientes.length,formatoCifrado:backupWasEncrypted});showAppAlert('Importación completada.');renderDashboard();showView('dashboard');}catch(e){data=previous;auditCache=previousAudit;CONFIG=previousConfig;auditIntegrityOk=previousAuditIntegrity;try{await saveData(previous);await persistAuditChain();}catch(rollbackError){console.error('Falló rollback',rollbackError);}showAppAlert('Falló la restauración. Se intentó recuperar el estado anterior: '+e.message);}}
+async function aplicarRespaldoParsed(parsed,backupWasEncrypted){
+  if(!parsed||parsed.schema!==SCHEMA_VERSION){showAppAlert('Respaldo incompatible: esta versión solo restaura copias con esquema '+SCHEMA_VERSION+'. No se modificó la base actual.');return;}
+  if(!parsed.data||!Array.isArray(parsed.data.pacientes)){showAppAlert('Estructura no reconocida.');return;}
+  if(!Array.isArray(parsed.audit)){showAppAlert('Respaldo rechazado: falta la cadena de auditoría o su estructura no es válida. No se modificó la base actual.');return;}
+  const ids=new Set();
+  for(const p of parsed.data.pacientes){
+    if(!p||typeof p!=='object'||typeof p.id!=='string'||!p.id.trim()||typeof p.nombre!=='string'||!p.nombre.trim()||ids.has(p.id)){showAppAlert('Respaldo rechazado: hay pacientes incompletos o identificadores duplicados. No se modificó la base actual.');return;}
+    ids.add(p.id);
+    if(p.mediciones!=null&&!Array.isArray(p.mediciones)||p.imagenes!=null&&!Array.isArray(p.imagenes)||p.visitas!=null&&!Array.isArray(p.visitas)){showAppAlert('Respaldo rechazado: hay colecciones clínicas con formato incorrecto. No se modificó la base actual.');return;}
+    const imageIds=new Set();
+    for(const img of (p.imagenes||[])){
+      if(!img||typeof img.id!=='string'||!img.id.trim()||imageIds.has(img.id)||(!img.dataUrl&&!img.blobRef)||(img.dataUrl!=null&&typeof img.dataUrl!=='string')){showAppAlert('Respaldo rechazado: contiene imágenes incompletas, duplicadas o inválidas. No se modificó la base actual.');return;}
+      imageIds.add(img.id);
+    }
+    if(!Array.isArray(p.mediciones))p.mediciones=[];
+    if(!Array.isArray(p.imagenes))p.imagenes=[];
+    if(!Array.isArray(p.visitas))p.visitas=[];
+  }
+  // Verificar toda la auditoría antes de confirmar o modificar cualquier almacenamiento.
+  for(let i=0;i<parsed.audit.length;i++){
+    const e=parsed.audit[i];
+    if(!e||typeof e!=='object'||!Number.isInteger(e.idx)||typeof e.ts!=='string'||typeof e.accion!=='string'||!e.accion||typeof e.hash!=='string'||! /^[a-f0-9]{64}$/i.test(e.hash)||typeof e.prevHash!=='string'||! /^[a-f0-9]{64}$/i.test(e.prevHash)||e.detalle==null||typeof e.detalle!=='object'||Array.isArray(e.detalle)){
+      showAppAlert('Respaldo rechazado: la entrada '+i+' de auditoría tiene una estructura inválida. No se modificó la base actual.');return;
+    }
+  }
+  const auditCheck=await verifyAuditChain.call(null);
+  const previousAuditCache=auditCache;
+  try{
+    auditCache=parsed.audit;
+    const backupAuditCheck=await verifyAuditChain();
+    auditCache=previousAuditCache;
+    if(!backupAuditCheck.ok){showAppAlert('Respaldo rechazado: la cadena de auditoría no supera la verificación (entrada '+backupAuditCheck.idx+'). No se modificó la base actual.');return;}
+  }catch(e){auditCache=previousAuditCache;showAppAlert('No se pudo verificar la auditoría del respaldo. No se modificó la base actual.');return;}
+  if(parsed.config!=null&&(typeof parsed.config!=='object'||Array.isArray(parsed.config))){showAppAlert('Respaldo rechazado: la configuración tiene un formato inválido. No se modificó la base actual.');return;}
+  if(!await showAppDialog({type:'confirm',message:'Se reemplazarán TODOS los datos actuales. Se recomienda exportar un respaldo antes de continuar. ¿Confirmas la restauración?'}))return;
+  const previous=data,previousAudit=previousAuditCache.slice(),previousConfig=CONFIG,previousAuditIntegrity=auditIntegrityOk;
+  try{
+    auditCache=parsed.audit.slice();auditIntegrityOk=true;
+    const next={...parsed.data,schema:SCHEMA_VERSION};
+    await saveData(next);
+    data=next;
+    if(parsed.config){CONFIG={...DEFAULT_CONFIG,...parsed.config};saveConfig(CONFIG);}
+    await persistAuditChain();
+    await appendAudit('import_backup',null,{pacientes:data.pacientes.length,formatoCifrado:backupWasEncrypted});
+    showAppAlert('Importación completada.');
+    renderDashboard();showView('dashboard');
+  }catch(e){
+    data=previous;auditCache=previousAudit;auditIntegrityOk=previousAuditIntegrity;CONFIG=previousConfig;
+    try{await saveData(previous);await persistAuditChain();saveConfig(previousConfig);}
+    catch(rollbackError){console.error('Falló rollback',rollbackError);showAppAlert('ERROR CRÍTICO: falló la restauración y también la recuperación automática. No cierres ni borres los datos de la aplicación. Conserva el dispositivo y solicita recuperación técnica.');return;}
+    showAppAlert('Falló la restauración. Se recuperó el estado anterior: '+e.message);
+  }
+}
 async function exportAudit(){const pass=await showAppDialog({type:'prompt',message:'Contraseña para cifrar el archivo de auditoría (mínimo 12 caracteres).',inputType:'password'});if(pass===null)return;if(pass.length<12){showAppAlert('La contraseña debe tener al menos 12 caracteres.');return;}const verif=await verifyAuditChain();const payload={appVersion:APP_VERSION,schema:SCHEMA_VERSION,exportedAt:new Date().toISOString(),verificacion:verif,chain:getAuditChain()};const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await backupKeyFromPassword(pass,salt),ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));const envelope={format:'OrtoGestionEncryptedAudit',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:b64uFromBytes(salt),iv:b64uFromBytes(iv),ciphertext:b64uFromBytes(new Uint8Array(ciphertext))};const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ortogestion_audit_cifrada_'+new Date().toISOString().slice(0,10)+'.ogaudit';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}
 
 /* Form */
