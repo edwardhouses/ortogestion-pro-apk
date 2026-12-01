@@ -54,6 +54,9 @@ assert.match(html, /Reabsorción radicular \(/, 'guided draft must surface clini
 assert.match(html, /Adherencia: cumplimiento/, 'guided draft must include adherence records');
 assert.match(html, /consentEvidence/, 'guided draft must remind the clinician to verify consent evidence');
 assert.match(html, /patientAge<18&&!payload\.tutor/, 'patient registration must require a guardian/legal representative for minors');
+assert.match(html, /OGS simplificado \(ocho criterios por arcada/, 'the eight-criterion result must be labeled OGS, not ABO-DI');
+assert.doesNotMatch(html, /ABO-DI/, 'the simplified eight-criterion score must not be mislabeled as ABO-DI');
+assert.match(html, /value<0\|\|value>2/, 'OGS simplified inputs must be constrained to the documented 0–2 range');
 assert.match(html, /name="consentSigner"/, 'consent evidence must capture the actual signer');
 assert.match(html, /name="consentRelation"/, 'consent evidence must capture signer relationship');
 assert.match(html, /name="consentDate"/, 'consent evidence must capture signature date');
@@ -147,7 +150,7 @@ assert.match(html, /suma anterior Σ6 no puede ser igual o mayor que Σ12/, 'imp
 const tweedGuardStart=html.indexOf('if(calc.calc.tweedIncoherente'),tweedGuardEnd=html.indexOf('const med={id:uid()',tweedGuardStart);const tweedGuard=html.slice(tweedGuardStart,tweedGuardEnd);assert.ok(tweedGuard.includes('showAppDialog')&&tweedGuard.includes('quieres guardar esta medición con la advertencia'), 'Tweed inconsistency must require explicit confirmation before saving');
 
 for (const marker of [
-  'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
+  'calcOrto', 'calcPAR', 'calcOGS', 'renderGal', 'function canWriteClinical',
   'function canDeleteClinical', 'function canManageUsers', 'administracion',
   'appendAudit(_editingUser?\'editar_usuario\':\'crear_usuario\'', 'appendAudit(\'eliminar_usuario\'', 'saveUsers(previousUsers)', 'saveUsers(users);showAppAlert(\'No se pudo registrar la eliminación',
   'auditIntegrityOk&&!!currentUser&&[\'ortodoncista\',\'admin\'].includes(currentUser.role)', 'async function exportAll',
