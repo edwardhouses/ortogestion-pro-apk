@@ -135,4 +135,53 @@ class OrtoGestionLaunchTest {
             scenario.close()
         }
     }
+
+    @Test
+    fun encryptedBackupRejectsWrongPasswordAndTamperedAuditBeforeConfirmation() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val result = AtomicReference<String>()
+            val latch = CountDownLatch(1)
+            scenario.onActivity { activity ->
+                val webView = webViewOf(activity)
+                webView.postDelayed({
+                    val javascript = """window.__ogBackupTest=null;(async()=>{const out={};let oldDialog,oldAlert;try{const password='Prueba-respaldo-2026!';const salt=crypto.getRandomValues(new Uint8Array(16));const iv=crypto.getRandomValues(new Uint8Array(12));const key=await backupKeyFromPassword(password,salt);const plain=new TextEncoder().encode(JSON.stringify({schema:SCHEMA_VERSION,marker:'roundtrip'}));const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher);out.backupRoundTrip=JSON.parse(new TextDecoder().decode(decoded)).marker==='roundtrip';try{const wrong=await backupKeyFromPassword('Contraseña-incorrecta-2026!',salt);await crypto.subtle.decrypt({name:'AES-GCM',iv},wrong,cipher);out.wrongPasswordRejected=false;}catch(e){out.wrongPasswordRejected=true;}const tampered=new Uint8Array(cipher);tampered[tampered.length-1]^=1;try{await crypto.subtle.decrypt({name:'AES-GCM',iv},key,tampered);out.tamperedCiphertextRejected=false;}catch(e){out.tamperedCiphertextRejected=true;}let confirmationRequested=false;let alertMessage='';oldDialog=showAppDialog;oldAlert=showAppAlert;showAppDialog=async()=>{confirmationRequested=true;return true;};showAppAlert=(message)=>{alertMessage=String(message||'');};const badBackup={schema:SCHEMA_VERSION,data:{pacientes:[]},audit:[{idx:0,ts:new Date().toISOString(),accion:'fixture',pacienteId:null,usuario:'tester',rol:'admin',sesion:'test',detalle:{},prevHash:'0'.repeat(64),hash:'0'.repeat(64)}],config:{}};await aplicarRespaldoParsed(badBackup,true);out.invalidAuditRejected=!confirmationRequested&&alertMessage.includes('cadena de auditoría');}catch(e){out.error=String(e&&e.message||e);}finally{if(oldDialog)showAppDialog=oldDialog;if(oldAlert)showAppAlert=oldAlert;}return JSON.stringify(out);})().then(v=>{window.__ogBackupTest=v;},e=>{window.__ogBackupTest=JSON.stringify({error:String(e)});});"""
+                    webView.evaluateJavascript(javascript, null)
+                    val deadline = System.currentTimeMillis() + 35000
+                    val poller = object : Runnable {
+                        override fun run() {
+                            webView.evaluateJavascript("window.__ogBackupTest || null") { value ->
+                                if (value != null && value != "null") {
+                                    result.set(value)
+                                    latch.countDown()
+                                } else if (System.currentTimeMillis() >= deadline) {
+                                    result.set("TIMEOUT")
+                                    latch.countDown()
+                                } else {
+                                    webView.postDelayed(this, 250)
+                                }
+                            }
+                        }
+                    }
+                    webView.postDelayed(poller, 250)
+                }, 1500)
+            }
+            assertTrue("Encrypted backup probe timed out", latch.await(40, TimeUnit.SECONDS))
+            val encoded = result.get() ?: ""
+            val payload = try {
+                val decoded = JSONTokener(encoded).nextValue() as? String ?: encoded
+                JSONObject(decoded)
+            } catch (e: Exception) {
+                throw AssertionError("Invalid backup probe response: $encoded", e)
+            }
+            assertTrue("Encrypted backup round trip failed: $payload", payload.optBoolean("backupRoundTrip"))
+            assertTrue("Wrong backup password was accepted: $payload", payload.optBoolean("wrongPasswordRejected"))
+            assertTrue("Tampered backup ciphertext was accepted: $payload", payload.optBoolean("tamperedCiphertextRejected"))
+            assertTrue("Restore accepted a tampered audit chain or asked for confirmation: $payload", payload.optBoolean("invalidAuditRejected"))
+            assertTrue("Backup probe raised an unexpected error: $payload", !payload.has("error"))
+        } finally {
+            scenario.close()
+        }
+    }
+
 }
