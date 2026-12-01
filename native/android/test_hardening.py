@@ -19,6 +19,7 @@ checks = {
     "file chooser exempt from background logout": "fileChooserCallback == null && pendingExportBytes == null" in s,
     "webview debug remains disabled": "WebView.setWebContentsDebuggingEnabled(false)" in s,
     "Drive bridge uses WebMessageListener": '"OrtoNubeNative"' in s and "WebViewCompat.addWebMessageListener" in s,
+    "file bridge listener is explicitly removed": 'WebViewCompat.removeWebMessageListener(webView, "AndroidFileBridge")' in s,
     "Drive bridge has no JavascriptInterface": "@JavascriptInterface" not in nube and "addJavascriptInterface(nubeBridge" not in s,
     "Drive bridge validates trusted main frame": "fun handleMessage(message: String, sourceOrigin: Uri, isMainFrame: Boolean)" in nube and "if (!isMainFrame" in nube and 'sourceOrigin.host != "appassets.androidplatform.net"' in nube,
     "Drive bridge limits message and backup sizes": "MAX_BRIDGE_MESSAGE" in nube and "MAX_BACKUP_TEXT" in nube,
