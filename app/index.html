@@ -748,9 +748,9 @@ tr:hover td{background:#f8fafc}
               <div class="campo"><label>Próxima cita</label><input type="date" name="proxima"></div>
               <div class="campo"><label>Último control</label><input type="date" name="ultimocontrol"></div>
               <div class="campo"><label>Pago pendiente</label><input type="text" inputmode="decimal" step="0.01" min="0" name="pago"></div>
-              <div class="campo"><label>Escuela por defecto</label><select name="escuela"><option value="">Seleccionar escuela</option><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
-              <div class="campo"><label>Biotipo facial</label><select name="biotipo"><option value="">Seleccionar biotipo</option><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
-              <div class="campo"><label>Dentición</label><select name="denticion"><option value="">Seleccionar dentición</option><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
+              <div class="campo"><label>Escuela de referencia (opcional)</label><select name="escuela"><option value="">Seleccionar escuela</option><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
+              <div class="campo"><label>Biotipo facial (opcional)</label><select name="biotipo"><option value="">Seleccionar biotipo</option><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
+              <div class="campo"><label>Dentición (opcional)</label><select name="denticion"><option value="">Seleccionar dentición</option><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
               <div class="campo"><label>CVM</label><select name="cvm"><option value="">—</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option><option value="6">VI</option></select></div>
               <div class="campo full"><label>Diagnóstico</label><textarea name="diagnostico" rows="2"></textarea></div>
 
@@ -925,8 +925,8 @@ tr:hover td{background:#f8fafc}
           <div class="campo"><label>Fase</label><select name="fase"><option value="inicial">Inicial</option><option value="progreso">Progreso</option><option value="final">Final</option><option value="post">Post-retención</option></select></div>
           <div class="campo"><label>Movimiento / mecánica evaluada (opcional)</label><select name="movimiento"><option value="">No especificado</option><option value="retraccion">Retracción</option><option value="proclinacion">Proclinación</option><option value="intrusion">Intrusión</option><option value="extrusion">Extrusión</option><option value="expansion">Expansión</option><option value="alineacion">Alineación / nivelación</option><option value="otro">Otro</option></select></div>
           <div class="campo"><label>Tipo</label><select name="tipo"><option value="cefalometrico">Cefalométrico</option><option value="dental">Dental / Modelos</option><option value="fotografico">Fotográfico</option><option value="otro">Otro</option></select></div>
-          <div class="campo"><label>Escuela</label><select name="escuela"><option value="">Seleccionar escuela</option><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
-          <div class="campo"><label>Biotipo</label><select name="biotipo"><option value="">Seleccionar biotipo</option><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
+          <div class="campo"><label>Escuela de referencia</label><select name="escuela"><option value="">Seleccionar escuela</option><option value="steiner">Steiner</option><option value="tweed">Tweed</option><option value="ricketts">Ricketts</option><option value="downs">Downs</option></select></div>
+          <div class="campo"><label>Biotipo facial (opcional)</label><select name="biotipo"><option value="">Seleccionar biotipo</option><option value="Mesofacial">Mesofacial</option><option value="Braquifacial">Braquifacial</option><option value="Dolicofacial">Dolicofacial</option></select></div>
           <div class="campo"><label>Operador</label><input type="text" name="operador"></div>
 
           <div class="form-section">Parámetros universales</div>
@@ -970,7 +970,7 @@ tr:hover td{background:#f8fafc}
           <div class="campo"><label>Σ 6 inf. anteriores (3-3)</label><input type="text" inputmode="decimal" step="0.1" name="bi6" data-min="20" data-max="55"></div>
 
           <div class="form-section">Predicción de espacio</div>
-          <div class="campo"><label>Dentición</label><select name="denticion"><option value="">Seleccionar dentición</option><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
+          <div class="campo"><label>Dentición (opcional)</label><select name="denticion"><option value="">Seleccionar dentición</option><option value="permanente">Permanente</option><option value="mixta">Mixta</option><option value="temporal">Temporal</option></select></div>
           <div class="campo"><label>Σ 4 incisivos inferiores permanentes (mm)</label><input type="text" inputmode="decimal" step="0.1" name="inc" data-min="15" data-max="35"></div>
           <div class="campo"><label>Sexo para tabla Moyers</label><select name="moySexo"><option value="">Seleccionar</option><option value="F">Femenino</option><option value="M">Masculino</option></select></div>
           <div class="campo"><label>Percentil Moyers</label><select name="moyPercentil"><option value="75">75.º (uso clínico habitual)</option><option value="50">50.º</option><option value="95">95.º</option></select></div>
