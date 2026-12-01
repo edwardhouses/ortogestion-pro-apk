@@ -1720,12 +1720,12 @@ async function saveData(d){
     const keep=new Set(imageRows.map(([ref])=>ref));const prior=(()=>{try{return JSON.parse(SafeStorage.getItem(STORAGE+'_image_index')||'[]');}catch(e){return[];}})();
     // Escribir primero todos los blobs nuevos. No borrar imágenes antiguas hasta confirmar el snapshot principal.
     for(const [ref,cipher] of imageRows)if(!SafeStorage.setItem(STORAGE+'_img_'+b64uFromBytes(new TextEncoder().encode(ref)),JSON.stringify(cipher)))throw new Error('No se pudo guardar la imagen cifrada '+ref);
-    if(!SafeStorage.setItem(STORAGE+'_image_index',JSON.stringify([...keep])))throw new Error('No se pudo confirmar el índice de imágenes.');
     if(!SafeStorage.setItem(STORAGE+'_staging',mainEnc))throw new Error('No se pudo escribir el guardado temporal.');
     if(!SafeStorage.setItem(STORAGE,mainEnc))throw new Error('No se pudo confirmar el guardado. Se conserva el temporal para recuperación.');
     SafeStorage.removeItem(STORAGE+'_staging');
-    // La limpieza de blobs obsoletos es posterior al commit: si falla una escritura, el snapshot anterior conserva sus imágenes.
-    for(const ref of prior)if(!keep.has(ref))SafeStorage.removeItem(STORAGE+'_img_'+b64uFromBytes(new TextEncoder().encode(ref)));
+    // El índice y la limpieza se actualizan después del snapshot confirmado; su fallo no invalida el registro principal.
+    const indexSaved=SafeStorage.setItem(STORAGE+'_image_index',JSON.stringify([...keep]));
+    if(indexSaved)for(const ref of prior)if(!keep.has(ref))SafeStorage.removeItem(STORAGE+'_img_'+b64uFromBytes(new TextEncoder().encode(ref)));
   }
 }
 async function save(){await saveData(data);}
