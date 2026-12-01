@@ -44,6 +44,7 @@ const calcFn=html.slice(calcStart,calcEnd);
 assert.ok(calcStart>=0&&calcEnd>calcStart,'clinical norm calculation must be extractable');
 assert.doesNotMatch(calcFn,/classifyZ\(/,'unverified normative references must not produce statistical classifications');
 assert.match(calcFn,/sin puntuación Z ni semáforo/,'unverified references must be displayed without Z-score traffic lights');
+assert.match(html, /<img src="\$\{esc\(e\.img\.dataUrl\)\}"/, 'timeline image data URLs must be escaped in HTML attributes');
 assert.doesNotMatch(calcFn,/badge-\$\{cl\.nivel\}/,'unverified references must not render normal/warning/critical badges');
 
 assert.match(html, /No se pudo leer el almacenamiento local/, 'storage read failures must be surfaced instead of treated as empty storage');
