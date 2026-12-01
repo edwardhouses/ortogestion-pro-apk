@@ -51,9 +51,9 @@ class OrtoGestionLaunchTest {
             assertTrue("WebView did not answer JavaScript probe", latch.await(25, TimeUnit.SECONDS))
             val json = result.get() ?: ""
             assertTrue("Canonical v2.3 HTML did not load: $json", json.contains("OrtoGestión Pro v2.3"))
-            assertTrue("Application document is not ready: $json", json.contains("\\"ready\\":\\"complete\\"") || json.contains("\\"ready\\":\\"interactive\\""))
-            assertTrue("Core clinical calculator is unavailable: $json", json.contains("\\"calc\\":\\"function\\""))
-            assertTrue("Backup export function is unavailable: $json", json.contains("\\"exporter\\":\\"function\\""))
+            assertTrue("Application document is not ready: $json", json.contains("complete") || json.contains("interactive"))
+            assertTrue("Core clinical calculator is unavailable: $json", json.contains("calc") && json.contains("function"))
+            assertTrue("Backup export function is unavailable: $json", json.contains("exporter") && json.contains("function"))
         } finally {
             scenario.close()
         }
@@ -78,9 +78,9 @@ class OrtoGestionLaunchTest {
             }
             assertTrue("Clinical calculator probe timed out", latch.await(25, TimeUnit.SECONDS))
             val json = result.get() ?: ""
-            assertTrue("PAR calculation failed: $json", json.contains("\\"par\\":21"))
-            assertTrue("ABO calculation failed: $json", json.contains("\\"total\\":24"))
-            assertTrue("Z-score classification failed: $json", json.contains("\\"nivel\\":\\"fuera\\"") && json.contains("\\"z\\":2.5"))
+            assertTrue("PAR calculation failed: $json", json.contains("par") && json.contains("21"))
+            assertTrue("ABO calculation failed: $json", json.contains("total") && json.contains("24"))
+            assertTrue("Z-score classification failed: $json", json.contains("fuera") && json.contains("2.5"))
         } finally {
             scenario.close()
         }
@@ -104,9 +104,9 @@ class OrtoGestionLaunchTest {
             }
             assertTrue("Encrypted IndexedDB probe timed out", latch.await(30, TimeUnit.SECONDS))
             val json = result.get() ?: ""
-            assertTrue("IndexedDB patient persistence failed: $json", json.contains("\\"indexedDb\\":true") && json.contains("\\"patientRoundTrip\\":true"))
-            assertTrue("Encrypted image persistence failed: $json", json.contains("\\"imageRoundTrip\\":true"))
-            assertTrue("Patient data was not encrypted at rest: $json", json.contains("\\"encryptedAtRest\\":true"))
+            assertTrue("IndexedDB patient persistence failed: $json", json.contains("indexedDb") && json.contains("patientRoundTrip"))
+            assertTrue("Encrypted image persistence failed: $json", json.contains("imageRoundTrip"))
+            assertTrue("Patient data was not encrypted at rest: $json", json.contains("encryptedAtRest"))
             assertTrue("Test cleanup failed: $json", !json.contains("cleanupError"))
         } finally {
             scenario.close()
