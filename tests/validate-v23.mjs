@@ -19,6 +19,7 @@ assert.match(html, /p\.escuela\|\|''/, 'measurement calculations must not assume
 assert.match(html, /p\.biotipo\|\|''/, 'measurement calculations must not assume a facial biotype');
 assert.match(html, /p\.denticion\|\|''/, 'mixed-dentition analyses must require an explicit dentition selection');
 assert.match(html, /const norms=escuela\?normsForSchool\(escuela\):\{\}/, 'no school selection must mean no school-specific reference table');
+assert.match(html, /function normsForSchool\(s\)\{return NORMAS\[s\]\|\|\{\};\}/, 'unknown school IDs must not fall back silently to Steiner');
 
 assert.match(html, /bibliographyStatus:'source-verification-pending'/, 'norm snapshots must disclose pending bibliographic verification');
 assert.match(html, /normVersion:NORM_VERSION/, 'measurements must store the norm version, not the data schema version');
