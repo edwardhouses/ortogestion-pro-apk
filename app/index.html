@@ -1256,7 +1256,7 @@ function loadUsers(){const t=SafeStorage.getItem(USERS_KEY);if(!t)return[];const
 function saveUsers(arr){return SafeStorage.setItem(USERS_KEY,JSON.stringify(arr));}
 function esAdmin(){return!!currentUser&&['ortodoncista','admin'].includes(currentUser.role);}
 function canWriteClinical(){return auditIntegrityOk&&!!currentUser&&['ortodoncista','auxiliar','admin'].includes(currentUser.role)&&puedeEscribir();}
-function canDeleteClinical(){return !!currentUser&&['ortodoncista','admin'].includes(currentUser.role)&&puedeEscribir();}
+function canDeleteClinical(){return auditIntegrityOk&&!!currentUser&&['ortodoncista','admin'].includes(currentUser.role)&&puedeEscribir();}
 function canManageUsers(){return !!currentUser&&['ortodoncista','admin'].includes(currentUser.role);}
 function findUser(user){const u=String(user||'').toLowerCase();return loadUsers().find(x=>String(x.user||'').toLowerCase()===u)||null;}
 
