@@ -26,6 +26,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebViewCompat
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -113,7 +114,15 @@ class MainActivity : ComponentActivity() {
         }
         webView.addJavascriptInterface(DownloadBridge(), "AndroidFileBridge")
         nubeBridge = OrtoNubeBridge(this, webView) { request -> driveAuthorization.launch(request) }
-        webView.addJavascriptInterface(nubeBridge, "OrtoNube")
+        // WebMessageListener expone solo postMessage y entrega origen/marco verificados.
+        // No usar addJavascriptInterface para el puente de Drive: ampliaría la superficie nativa.
+        WebViewCompat.addWebMessageListener(
+            webView,
+            "OrtoNubeNative",
+            setOf("https://appassets.androidplatform.net")
+        ) { _, message, sourceOrigin, isMainFrame, _ ->
+            nubeBridge.handleMessage(message, sourceOrigin, isMainFrame)
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView?, callback: ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
                 fileChooserCallback?.onReceiveValue(null)
@@ -235,7 +244,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         fileChooserCallback?.onReceiveValue(null); fileChooserCallback = null
         pendingWebPermission?.deny(); pendingWebPermission = null
-        webView.removeJavascriptInterface("OrtoNube")
         webView.removeJavascriptInterface("AndroidFileBridge")
         webView.destroy()
         super.onDestroy()
