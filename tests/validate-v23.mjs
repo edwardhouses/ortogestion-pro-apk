@@ -46,6 +46,16 @@ assert.match(html, /Reabsorción radicular \(/, 'guided draft must surface clini
 assert.match(html, /Adherencia: cumplimiento/, 'guided draft must include adherence records');
 assert.match(html, /consentEvidence/, 'guided draft must remind the clinician to verify consent evidence');
 assert.match(html, /patientAge<18&&!payload\.tutor/, 'patient registration must require a guardian/legal representative for minors');
+assert.match(html, /name="consentSigner"/, 'consent evidence must capture the actual signer');
+assert.match(html, /name="consentRelation"/, 'consent evidence must capture signer relationship');
+assert.match(html, /name="consentDate"/, 'consent evidence must capture signature date');
+assert.match(html, /name="consentText"/, 'consent evidence must retain the exact consent text applied');
+assert.match(html, /name="consentSupportId"/, 'consent evidence must link to the signed document image');
+assert.match(html, /status:supportImage\?'registrado':'pendiente_soporte'/, 'consent must not be marked verified without an attached support image');
+assert.match(html, /img\.tipo==='consent'/, 'consent support references must resolve to a consent-type patient image');
+assert.match(html, /\['foto','rx','modelo','consent'\]/, 'patient gallery must support encrypted signed-consent images');
+assert.match(html, /auditCache=beforeAudit/, 'patient edits/creation must roll back the audit cache when persistence fails');
+
 
 assert.match(html, /Moyers probability tables as reproduced by Pavani Carrillo et al\. \(2017\)/, 'Moyers table source and limitations must be disclosed');
 assert.match(html, /Tanaka-Johnston \(estimación por cuadrante\)/, 'Tanaka-Johnston must be clearly labeled as a separate estimate');
