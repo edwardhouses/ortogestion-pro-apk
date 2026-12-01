@@ -13,6 +13,9 @@ assert.match(html, /const USERS_KEY='orto_users_v3';/, 'users must use isolated 
 assert.doesNotMatch(html, /async function migrateV5IfNeeded/, 'legacy auto-migration must not be present');
 assert.match(html, /blob\.schema!==SCHEMA_VERSION/, 'login must reject a mismatched schema explicitly');
 assert.match(html, /parsed\.schema!==SCHEMA_VERSION/, 'backup restore must reject a mismatched schema before writing');
+assert.match(html, /no están estratificadas de forma validada por edad, sexo, biotipo ni población/, 'clinical results must disclose unstratified reference norms');
+assert.match(html, /NO ajustan automáticamente los valores de referencia/, 'age and CVM must not imply unsupported norm adjustment');
+assert.match(html, /no constituyen diagnóstico ni indicación terapéutica/, 'clinical calculations must retain non-diagnostic disclaimer');
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
@@ -55,7 +58,7 @@ assert.match(androidHardening, /OrtoNubeNative/, 'Android hardening must expose 
 assert.doesNotMatch(androidNubeBridge, /@JavascriptInterface/, 'Drive bridge must not expose JavaScriptInterface methods');
 assert.match(androidNubeBridge, /fun handleMessage/, 'Drive bridge must validate and dispatch bounded messages');
 assert.match(androidOverlayGradle, /versionCode = 23/, 'Android overlay must set versionCode 23');
-assert.match(androidOverlayGradle, /applicationIdSuffix = ".v23"/, 'Android overlay must use a separate v2.3 debug package');
+assert.doesNotMatch(androidOverlayGradle, /applicationIdSuffix/, 'Android debug package must retain the stable application ID for in-place upgrades');
 assert.match(androidOverlayManifest, /android.permission.CAMERA/, 'Android overlay must retain QR camera permission');
 assert.match(androidV23Checks, /uploadType=resumable/, 'Android v2.3 integration checks must include resumable Drive backup upload');
 assert.match(androidOverlayGradle, /AndroidJUnitRunner/, 'Android app must configure instrumentation runner');
@@ -93,7 +96,9 @@ assert.match(all, /OrtoGestion-Pro-2\.3-Windows-Portable/, 'combined workflow mu
 assert.match(android, /OrtoGestion-Pro-2\.3-debug-apk/, 'individual Android workflow must label the APK as v2.3');
 assert.match(windows, /OrtoGestion-Pro-2\.3-Windows-Portable/, 'individual Windows workflow must label the EXE as v2.3');
 assert.match(all, /versionCode = 23/, 'Android versionCode must be 23');
-assert.match(all, /applicationIdSuffix = ".v23"/, 'Android debug package must be isolated as v2.3');
+assert.doesNotMatch(all, /applicationIdSuffix\\s*=\\s*"\\.v23"/, 'combined workflow must not add a different Android application ID');
+assert.match(all, /applicationIdSuffix.*\\[\\^\\"]\\+/, 'combined workflow must strip any applicationIdSuffix before building');
+assert.match(android, /applicationIdSuffix.*\\[\\^\\"]\\+/, 'Android workflow must strip any applicationIdSuffix before building');
 assert.match(windows, /2\.3\.0/, 'Windows package version must be 2.3.0');
 assert.match(cleanup, /OrtoGestion-Pro-2\.3-debug-apk/, 'cleanup must retain v2.3 APK artifacts');
 assert.match(cleanup, /OrtoGestion-Pro-2\.3-Windows-Portable/, 'cleanup must retain v2.3 EXE artifacts');
