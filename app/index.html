@@ -636,8 +636,8 @@ tr:hover td{background:#f8fafc}
         <div class="tab-panel" id="panel-resultado">
           <div class="card" style="padding:1.25rem">
             <h3 style="margin-bottom:.35rem">Índices de resultado</h3>
-            <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem">PAR y ABO-DI simplificados. Registrar al inicio, progreso y alta.</p>
-            <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap"><button class="btn btn-primary btn-sm" id="btn-nuevo-par">+ Nuevo PAR</button><button class="btn btn-outline btn-sm" id="btn-nuevo-abo">+ Nuevo ABO-DI</button></div>
+            <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem">PAR y OGS simplificado (ocho criterios por arcada; no equivale a la puntuación oficial completa del ABO). Registrar al inicio, progreso y alta.</p>
+            <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap"><button class="btn btn-primary btn-sm" id="btn-nuevo-par">+ Nuevo PAR</button><button class="btn btn-outline btn-sm" id="btn-nuevo-abo">+ Nuevo OGS simplificado</button></div>
             <div id="lista-resultados"></div>
           </div>
         </div>
@@ -1044,7 +1044,7 @@ tr:hover td{background:#f8fafc}
 <!-- MODAL ABO -->
 <div class="modal hidden" id="modal-abo">
   <div class="modal-box" style="max-width:640px">
-    <div class="modal-head"><h3>Registrar ABO-DI</h3><button class="btn-icon" id="cerrar-abo">×</button></div>
+    <div class="modal-head"><h3>Registrar OGS simplificado (ABO)</h3><button class="btn-icon" id="cerrar-abo">×</button></div>
     <div class="modal-body">
       <form id="form-abo">
         <div class="form-grid">
@@ -1069,7 +1069,7 @@ tr:hover td{background:#f8fafc}
           <div class="campo"><label>Contactos interproximales (0-2)</label><input type="text" inputmode="decimal" min="0" max="2" name="b7" required></div>
           <div class="campo"><label>Angulación radicular (0-2)</label><input type="text" inputmode="decimal" min="0" max="2" name="b8" required></div>
         </div>
-        <div class="form-actions"><button type="button" class="btn btn-ghost" id="cancel-abo">Cerrar</button><button type="submit" class="btn btn-primary">Guardar ABO-DI</button></div>
+        <div class="form-actions"><button type="button" class="btn btn-ghost" id="cancel-abo">Cerrar</button><button type="submit" class="btn btn-primary">Guardar OGS simplificado</button></div>
       </form>
     </div>
   </div>
@@ -2216,8 +2216,8 @@ async function readFile(file,options={}){
 
 /* Resultados */
 function calcPAR(par){return (par.crowdSup*1)+(par.crowdInf*1)+(par.oj*6)+(par.ob*2)+(par.mid*4)+(par.bucal*1);}
-function calcABO(a,b){const su=['a1','a2','a3','a4','a5','a6','a7','a8'].reduce((s,k)=>s+(+a[k]||0),0);const inf=['b1','b2','b3','b4','b5','b6','b7','b8'].reduce((s,k)=>s+(+b[k]||0),0);return{sup:su,inf:inf,total:su+inf};}
-function renderResultados(p){const c=document.getElementById('lista-resultados');const list=[...(p.resultados||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha));if(!list.length){c.innerHTML='<div class="empty">Sin resultados.</div>';return;}c.innerHTML=list.map(r=>`<div class="med-card"><div class="med-card-header"><strong>${fmt(r.fecha)} · ${r.tipo.toUpperCase()} · ${esc(r.fase)}</strong></div><p style="font-size:.85rem">${r.tipo==='par'?`PAR total: <b>${r.total}</b> (${r.detalle})`:`ABO-DI: sup ${r.sup} + inf ${r.inf} = <b>${r.total}</b>`}</p></div>`).join('');}
+function calcOGS(a,b){const su=['a1','a2','a3','a4','a5','a6','a7','a8'].reduce((s,k)=>s+(+a[k]||0),0);const inf=['b1','b2','b3','b4','b5','b6','b7','b8'].reduce((s,k)=>s+(+b[k]||0),0);return{sup:su,inf:inf,total:su+inf};}
+function renderResultados(p){const c=document.getElementById('lista-resultados');const list=[...(p.resultados||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha));if(!list.length){c.innerHTML='<div class="empty">Sin resultados.</div>';return;}c.innerHTML=list.map(r=>`<div class="med-card"><div class="med-card-header"><strong>${fmt(r.fecha)} · ${r.tipo.toUpperCase()} · ${esc(r.fase)}</strong></div><p style="font-size:.85rem">${r.tipo==='par'?`PAR total: <b>${r.total}</b> (${r.detalle})`:`OGS simplificado (8 criterios × 0–2 por arcada): sup ${r.sup} + inf ${r.inf} = <b>${r.total}</b> / 32`}</p></div>`).join('');}
 
 /* Retención */
 function renderRetencion(p){const r=p.retencion||{};document.getElementById('retTipo').value=r.tipo||'';document.getElementById('retPauta').value=r.pauta||'';document.getElementById('retFecha').value=r.fecha||'';document.getElementById('retProx').value=r.prox||'';document.getElementById('retNotas').value=r.notas||'';}
@@ -2932,7 +2932,7 @@ function initEvents(){
   document.getElementById('btn-nuevo-abo').addEventListener('click',()=>{if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}document.getElementById('form-abo').reset();document.getElementById('form-abo').fecha.value=new Date().toISOString().slice(0,10);document.getElementById('modal-abo').classList.remove('hidden');});
   document.getElementById('cerrar-abo').addEventListener('click',()=>document.getElementById('modal-abo').classList.add('hidden'));
   document.getElementById('cancel-abo').addEventListener('click',()=>document.getElementById('modal-abo').classList.add('hidden'));
-  document.getElementById('form-abo').addEventListener('submit',async e=>{e.preventDefault();if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const p=getP(currentId);if(!p)return;const f=e.target;const a={},b={};['a1','a2','a3','a4','a5','a6','a7','a8'].forEach(k=>a[k]=+f[k].value);['b1','b2','b3','b4','b5','b6','b7','b8'].forEach(k=>b[k]=+f[k].value);const res=calcABO(a,b);p.resultados=p.resultados||[];const beforeResults=JSON.parse(JSON.stringify(p.resultados));const aboRecord={id:uid(),tipo:'abo',fecha:f.fecha.value,fase:f.fase.value,sup:res.sup,inf:res.inf,total:res.total};p.resultados.push(aboRecord);await appendAuditChange('nuevo_abo',p.id,'resultado_ABO',aboRecord.id,beforeResults,p.resultados,{total:res.total});await save();document.getElementById('modal-abo').classList.add('hidden');openFicha(p.id);});
+  document.getElementById('form-abo').addEventListener('submit',async e=>{e.preventDefault();if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const p=getP(currentId);if(!p)return;const f=e.target;const a={},b={},scoreKeys=['a1','a2','a3','a4','a5','a6','a7','a8','b1','b2','b3','b4','b5','b6','b7','b8'];for(const k of scoreKeys){const value=Number(f[k].value);if(!Number.isFinite(value)||value<0||value>2){showAppAlert('Cada criterio OGS simplificado debe estar entre 0 y 2. No se guardó el resultado.');return;}if(k[0]==='a')a[k]=value;else b[k]=value;}const res=calcOGS(a,b);p.resultados=p.resultados||[];const beforeResults=JSON.parse(JSON.stringify(p.resultados));const ogsRecord={id:uid(),tipo:'ogs',fecha:f.fecha.value,fase:f.fase.value,sup:res.sup,inf:res.inf,total:res.total,criteriaPerArch:8,maxPerCriterion:2,method:'ogs-simplificado-no-oficial'};p.resultados.push(ogsRecord);await appendAuditChange('nuevo_ogs',p.id,'resultado_OGS',ogsRecord.id,beforeResults,p.resultados,{total:res.total,method:ogsRecord.method});await save();document.getElementById('modal-abo').classList.add('hidden');openFicha(p.id);});
   // Retención
   document.getElementById('btnRetGuardar').addEventListener('click',async()=>{if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const p=getP(currentId);if(!p)return;const before=JSON.parse(JSON.stringify(p.retencion||null));p.retencion={tipo:document.getElementById('retTipo').value,pauta:document.getElementById('retPauta').value.trim(),fecha:document.getElementById('retFecha').value,prox:document.getElementById('retProx').value,notas:document.getElementById('retNotas').value.trim()};if(p.retencion.prox)p.proxima=p.retencion.prox;await appendAuditChange('retencion_actualizada',p.id,'retencion',p.id,before,p.retencion,{tipo:p.retencion.tipo});await save();showAppAlert('Retención guardada.');});
   // Guiada
