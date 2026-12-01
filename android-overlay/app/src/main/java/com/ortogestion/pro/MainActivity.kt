@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
         webView.setDownloadListener { _, _, _, _, _ ->
             Toast.makeText(this, "Usa la opción Exportar de OrtoGestión para guardar el respaldo", Toast.LENGTH_LONG).show()
         }
-        // El canal de exportación acepta solo mensajes del documento principal local.
+        // Puente limitado al origen local de la aplicación y a su documento principal.
         WebViewCompat.addWebMessageListener(
             webView,
             "AndroidFileBridge",
@@ -121,8 +121,7 @@ class MainActivity : ComponentActivity() {
             handleBridgeMessage(message.data ?: "", sourceOrigin, isMainFrame)
         }
         nubeBridge = OrtoNubeBridge(this, webView) { request -> driveAuthorization.launch(request) }
-        // WebMessageListener expone solo postMessage y entrega origen/marco verificados.
-        // No usar addJavascriptInterface para el puente de Drive: ampliaría la superficie nativa.
+        // El puente Drive solo acepta mensajes del documento principal local.
         WebViewCompat.addWebMessageListener(
             webView,
             "OrtoNubeNative",
@@ -223,7 +222,7 @@ class MainActivity : ComponentActivity() {
                 fetch(a.href).then(function(r){return r.blob();}).then(function(blob){
                   var reader=new FileReader();reader.onload=function(){
                     var data=String(reader.result||'').split(',')[1]||'';
-                    if(window.AndroidFileBridge)window.AndroidFileBridge.saveBlob(data,a.download||'ortogestion-export.bin',blob.type||'application/octet-stream');
+                    if(window.AndroidFileBridge)window.AndroidFileBridge.postMessage(JSON.stringify({type:'saveBlob',base64:data,filename:a.download||'ortogestion-export.bin',mimeType:blob.type||'application/octet-stream'}));
                   };reader.readAsDataURL(blob);
                 }).catch(function(){ });
               },true);
