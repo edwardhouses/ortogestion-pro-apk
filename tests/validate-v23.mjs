@@ -17,6 +17,7 @@ assert.match(html, /no están estratificadas de forma validada por edad, sexo, b
 assert.match(html, /NO ajustan automáticamente los valores de referencia/, 'age and CVM must not imply unsupported norm adjustment');
 assert.match(html, /no constituyen diagnóstico ni indicación terapéutica/, 'clinical calculations must retain non-diagnostic disclaimer');
 assert.match(html, /No se pudo leer el almacenamiento local/, 'storage read failures must be surfaced instead of treated as empty storage');
+assert.match(html, /No se pudo guardar la configuración cifrada\. No se confirmó el cambio\./, 'configuration writes must fail visibly instead of silently reporting success');
 assert.match(html, /No se pudo leer el almacenamiento seguro/, 'native secure-storage read failures must be surfaced');
 assert.match(html, /El registro de usuarios está dañado; se bloquea el acceso/, 'corrupt user records must fail closed instead of appearing as an empty account list');
 assert.match(html, /No se pudo leer el almacenamiento de autenticación/, 'login must stop safely when authentication storage cannot be read');
