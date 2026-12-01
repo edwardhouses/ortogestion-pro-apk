@@ -31,6 +31,10 @@ assert.match(html, /parsed\.schema!==SCHEMA_VERSION/, 'backup restore must rejec
 assert.match(html, /no están estratificadas de forma validada por edad, sexo, biotipo ni población/, 'clinical results must disclose unstratified reference norms');
 assert.match(html, /NO ajustan automáticamente los valores de referencia/, 'age and CVM must not imply unsupported norm adjustment');
 assert.match(html, /no constituyen diagnóstico ni indicación terapéutica/, 'clinical calculations must retain non-diagnostic disclaimer');
+assert.doesNotMatch(html, /MOYERS_TABLE|moyersPredict|name="moyPct"/, 'unverified Moyers table and percentile selector must be removed from clinical calculations');
+assert.match(html, /Tanaka-Johnston \(estimación por cuadrante; no estratificada por sexo\)/, 'Tanaka-Johnston must be clearly labeled as an unstratified estimate');
+assert.match(html, /Moyers no se calcula hasta validar la tabla con su fuente primaria/, 'Moyers must remain disabled until primary-source validation');
+
 assert.match(html, /No se pudo leer el almacenamiento local/, 'storage read failures must be surfaced instead of treated as empty storage');
 assert.match(html, /No se pudo guardar la configuración cifrada\. No se confirmó el cambio\./, 'configuration writes must fail visibly instead of silently reporting success');
 assert.match(html, /CONFIG=previous;renderConfig\(\);showAppAlert\(e\.message\|\|/, 'configuration UI must restore the previous values when secure persistence fails');
