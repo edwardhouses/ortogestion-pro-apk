@@ -18,7 +18,6 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".v23"
             versionNameSuffix = "-debug"
         }
         release {
