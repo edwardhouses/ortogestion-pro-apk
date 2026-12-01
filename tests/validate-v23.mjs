@@ -65,6 +65,8 @@ assert.match(androidInstrumentation, /encryptedIndexedDbRoundTripsPatientAndImag
 assert.match(androidInstrumentation, /calcOrto/, 'Android emulator smoke test must verify clinical JavaScript loaded');
 assert.ok(androidOverlayMain.includes('OrtoGestionProAndroid/2.3'), 'Android WebView user agent must identify v2.3');
 assert.match(android, /reactivecircus\/android-emulator-runner@v2/, 'individual Android workflow must run emulator instrumentation');
+assert.match(android, /cd source\/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest/, 'individual Android instrumentation must run from the wrapper Gradle project');
+assert.match(all, /cd source\/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest/, 'combined Android instrumentation must run from the wrapper Gradle project');
 assert.match(all, /reactivecircus\/android-emulator-runner@v2/, 'combined workflow must run emulator instrumentation');
 assert.match(windowsMain, /protocol\.handle/, 'Windows must use the restricted local protocol handler');
 assert.match(windowsMain, /nodeIntegration: false/, 'Windows must disable Node integration in the renderer');
