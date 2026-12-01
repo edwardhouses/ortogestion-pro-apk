@@ -1,11 +1,12 @@
 
-name: Build OrtoGestion Pro APK and Windows Portable
+name: Build OrtoGestion Pro v2.3 APK and Windows Portable
 
 on:
   workflow_dispatch:
   push:
     paths:
       - 'app/index.html'
+      - 'tests/validate-v23.mjs'
       - 'OrtoGestion-Pro-Android-v2.1-cloud-build(2).zip'
       - 'OrtoGestion-Pro-Windows-Portable.zip'
       - '.github/workflows/build-all.yml'
@@ -29,6 +30,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Set up Node.js for source validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate OrtoGestión Pro v2.3 source
+        run: node tests/validate-v23.mjs
+
       - name: Validate canonical HTML and extract Android wrapper
         shell: bash
         run: |
@@ -43,6 +52,17 @@ jobs:
           mkdir -p "$ROOT/app/src/main/assets/www"
           cp app/index.html "$ROOT/app/src/main/assets/www/index.html"
           cmp -s app/index.html "$ROOT/app/src/main/assets/www/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('source/OrtoGestion-Pro-Android/app/build.gradle.kts')
+          s = p.read_text(encoding='utf-8')
+          s, n1 = re.subn(r'versionCode\\s*=\\s*\\d+', 'versionCode = 23', s, count=1)
+          s, n2 = re.subn(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "2.3.0"', s, count=1)
+          if n1 != 1 or n2 != 1:
+              raise SystemExit('No se pudo alinear versionCode/versionName Android a v2.3')
+          p.write_text(s, encoding='utf-8')
+          PY
           sha256sum app/index.html "$ROOT/app/src/main/assets/www/index.html"
 
       - name: Set up Java 17
@@ -76,7 +96,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: OrtoGestion-Pro-2.1-debug-apk
+          name: OrtoGestion-Pro-2.3-debug-apk
           path: source/OrtoGestion-Pro-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -111,6 +131,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Validate OrtoGestión Pro v2.3 source
+        run: node tests/validate-v23.mjs
+
       - name: Install Windows dependencies
         working-directory: source/OrtoGestion-Pro-Windows-Portable
         run: npm install --no-audit --no-fund
@@ -119,14 +142,33 @@ jobs:
         working-directory: source/OrtoGestion-Pro-Windows-Portable
         run: npm test
 
+      - name: Set Windows package version to 2.3.0
+        shell: pwsh
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: |
+          $packagePath = 'package.json'
+          $package = Get-Content -Raw $packagePath | ConvertFrom-Json
+          $package.version = '2.3.0'
+          $package | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 $packagePath
+
       - name: Build portable Windows EXE
         working-directory: source/OrtoGestion-Pro-Windows-Portable
         run: npm run dist:win
 
+      - name: Normalize portable executable name
+        shell: pwsh
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: |
+          $exe = Get-ChildItem 'dist/*.exe' | Select-Object -First 1
+          if (!$exe) { throw 'No se generó el EXE portátil.' }
+          if ($exe.Name -ne 'OrtoGestion-Pro-2.3-portable-x64.exe') {
+            Rename-Item -LiteralPath $exe.FullName -NewName 'OrtoGestion-Pro-2.3-portable-x64.exe' -Force
+          }
+
       - name: Upload portable EXE
         uses: actions/upload-artifact@v6
         with:
-          name: OrtoGestion-Pro-2.1-Windows-Portable
+          name: OrtoGestion-Pro-2.3-Windows-Portable
           path: source/OrtoGestion-Pro-Windows-Portable/dist/*.exe
           if-no-files-found: error
           retention-days: 30
