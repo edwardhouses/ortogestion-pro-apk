@@ -1,0 +1,32 @@
+name: Validate OrtoGestión Pro v2.3 source
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/ortogestion-pro-v23
+    paths:
+      - 'app/index.html'
+      - 'tests/validate-v23.mjs'
+      - '.github/workflows/validate-v23.yml'
+      - '.github/workflows/build-all.yml'
+      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/windows-portable.yml'
+      - '.github/workflows/cleanup-artifacts.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate v2.3 schema, preserved modules, workflows and JavaScript syntax
+        run: node tests/validate-v23.mjs
