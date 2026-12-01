@@ -2399,6 +2399,7 @@ async function guardarPaciente(f){
     }
   }
   let supportImage=null;
+  if(payload.consentReviewed&&!selected.length){showAppAlert('Marca primero al menos un consentimiento para poder registrar su revisión.');return;}
   if(payload.consentSupportId){
     supportImage=(prev?.imagenes||[]).find(img=>img.id===payload.consentSupportId&&img.tipo==='consent')||null;
     if(!supportImage){showAppAlert('El ID de soporte no corresponde a una imagen de consentimiento adjunta a este paciente. Súbala primero a la galería con tipo «consent».');return;}
@@ -2406,16 +2407,24 @@ async function guardarPaciente(f){
   const evidenceFor=(k,old)=>{
     if(!payload[k])return old&&old.status!=='revocado'?{...old,status:'revocado',revokedAt:now,revokedBy:currentUser?.user||'desconocido'}:old||null;
     if(old&&old.status==='registrado'&&!old.supportImageId&&!supportImage)return{...old,status:'pendiente_soporte',note:'El registro anterior no contiene un adjunto verificable del documento firmado.'};
-    if(old&&old.status!=='revocado'&&old.signer===payload.consentSigner&&old.signerRelation===payload.consentRelation&&old.signedAt===payload.consentDate&&old.consentText===payload.consentText&&(old.supportImageId||'')===(payload.consentSupportId||'')){if(old.status==='registrado'&&old.supportImageId&&supportImage)return{...old,status:'adjunto_vinculado',note:'Imagen adjunta y vinculada. La firma, integridad, alcance y validez legal deben verificarse visualmente por el profesional.'};return old;}
+    const same=old&&old.status!=='revocado'&&old.signer===payload.consentSigner&&old.signerRelation===payload.consentRelation&&old.signedAt===payload.consentDate&&old.consentText===payload.consentText&&(old.supportImageId||'')===(payload.consentSupportId||'');
+    if(same){
+      if(supportImage&&payload.consentReviewed&&old.status!=='revisado_por_operador')return{...old,status:'revisado_por_operador',reviewedAt:now,reviewedBy:currentUser?.user||'desconocido',note:'Adjunto revisado visualmente por el operador; esta marca no constituye validación legal independiente.'};
+      if(supportImage&&!payload.consentReviewed&&old.status==='revisado_por_operador')return{...old,status:'adjunto_vinculado',reviewedAt:null,reviewedBy:null,note:'Adjunto vinculado; revisión manual pendiente.'};
+      if(old.status==='registrado'&&supportImage)return{...old,status:payload.consentReviewed?'revisado_por_operador':'adjunto_vinculado',reviewedAt:payload.consentReviewed?now:null,reviewedBy:payload.consentReviewed?(currentUser?.user||'desconocido'):null};
+      return old;
+    }
     return {
-      status:supportImage?'adjunto_vinculado':'pendiente_soporte',
+      status:supportImage?(payload.consentReviewed?'revisado_por_operador':'adjunto_vinculado'):'pendiente_soporte',
       recordedAt:now,recordedBy:currentUser?.user||'desconocido',
       signer:payload.consentSigner,signerRelation:payload.consentRelation,signedAt:payload.consentDate,
       textVersion:'texto-clinica-registrado-v2',consentText:payload.consentText,
       supportImageId:supportImage?.id||null,
-      note:supportImage?'Imagen adjunta y vinculada. La firma, integridad, alcance y validez legal deben verificarse visualmente por el profesional.':'Falta adjuntar la imagen del consentimiento firmado en la galería y registrar su ID.'
+      reviewedAt:supportImage&&payload.consentReviewed?now:null,reviewedBy:supportImage&&payload.consentReviewed?(currentUser?.user||'desconocido'):null,
+      note:!supportImage?'Falta adjuntar la imagen del consentimiento firmado en la galería y registrar su ID.':payload.consentReviewed?'Adjunto revisado visualmente por el operador; esta marca no constituye validación legal independiente.':'Adjunto vinculado; revisión manual pendiente.'
     };
   };
+  if(payload.consentReviewed&&!supportImage){showAppAlert('No se puede marcar la revisión del consentimiento sin adjuntar primero su imagen en la galería.');return;}
   const beforeAudit=getAuditChain();
   if(prev){
     const oldConsent=prev.consentEvidence||{};
