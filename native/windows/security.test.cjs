@@ -30,6 +30,21 @@ test("sirve index y archivos contenidos dentro de www", async () => {
   }
 });
 
+test("sirve recursos dentro de app.asar sin depender de fs.realpath", async () => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "orto-asar-"));
+  const root = path.join(temp, "resources", "app.asar", "www");
+  await fs.mkdir(root, { recursive: true });
+  await fs.writeFile(path.join(root, "index.html"), "asar-ok");
+  try {
+    const resolved = await resolveAppAsset(root, "/");
+    assert.equal(resolved, path.join(root, "index.html"));
+    assert.equal(await fs.readFile(resolved, "utf8"), "asar-ok");
+    await assert.rejects(resolveAppAsset(root, "/../outside.txt"));
+  } finally {
+    await fs.rm(temp, { recursive: true, force: true });
+  }
+});
+
 test("bloquea traversal, barras inversas y codificación malformada", async () => {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), "orto-security-"));
   const root = path.join(temp, "www");
