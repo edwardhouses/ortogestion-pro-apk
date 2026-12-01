@@ -111,16 +111,6 @@ jobs:
         working-directory: source/OrtoGestion-Pro-Android
         run: gradle --no-daemon --stacktrace :app:assembleDebug
 
-      - name: Run APK on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: cd source/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
-
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
@@ -128,6 +118,37 @@ jobs:
           path: source/OrtoGestion-Pro-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Diagnose Android emulator host
+        run: |
+          set +e
+          echo '=== Runner ==='
+          lsb_release -a || true
+          echo '=== KVM ==='
+          ls -l /dev/kvm || true
+          emulator -accel-check || true
+          echo '=== Emulator ==='
+          emulator -version || true
+          adb devices -l || true
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          disable-linux-hw-accel: auto
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: cd source/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
   build-windows:
     name: Build Windows portable EXE
