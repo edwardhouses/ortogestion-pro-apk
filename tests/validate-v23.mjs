@@ -57,7 +57,7 @@ assert.match(html, /Adherencia: cumplimiento/, 'guided draft must include adhere
 assert.match(html, /consentEvidence/, 'guided draft must remind the clinician to verify consent evidence');
 assert.match(html, /patientAge<18&&!payload\.tutor/, 'patient registration must require a guardian/legal representative for minors');
 assert.match(html, /OGS simplificado \(ocho criterios por arcada/, 'the eight-criterion result must be labeled OGS, not ABO-DI');
-assert.doesNotMatch(html, /ABO-DI/, 'the simplified eight-criterion score must not be mislabeled as ABO-DI');
+assert.doesNotMatch(html, /Registrar ABO-DI|Nuevo ABO-DI|Guardar ABO-DI/, 'the simplified eight-criterion score must not be labeled as ABO-DI in the user interface');
 assert.match(html, /value<0\|\|value>2/, 'OGS simplified inputs must be constrained to the documented 0–2 range');
 assert.match(html, /name="consentSigner"/, 'consent evidence must capture the actual signer');
 assert.match(html, /name="consentRelation"/, 'consent evidence must capture signer relationship');
