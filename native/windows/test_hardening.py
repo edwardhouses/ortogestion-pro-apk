@@ -14,7 +14,7 @@ checks={
  "minimize locks session": 'win.on("minimize", lockSession)' in main,
  "suspend locks session": 'powerMonitor.on("suspend", lockSession)' in main,
  "exact origin validation": 'url.hostname === "app"' in security and 'url.protocol === "ortogestion:"' in security,
- "realpath traversal validation": "fs.realpath(candidate)" in security,
+ "realpath traversal validation": "fs.realpath(realCandidate)" in security and "Path traversal blocked" in security,
 }
 failed=[k for k,v in checks.items() if not v]
 for k,v in checks.items(): print(("PASS" if v else "FAIL")+": "+k)
