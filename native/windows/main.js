@@ -1,6 +1,6 @@
 "use strict";
 
-const { app, BrowserWindow, protocol, shell, powerMonitor } = require("electron");
+const { app, BrowserWindow, protocol, session, shell, powerMonitor } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { isTrustedAppUrl, resolveAppAsset } = require("./security");
@@ -34,7 +34,10 @@ const MIME = {
 
 async function createWindow() {
   const root = path.join(app.getAppPath(), "www");
-  await protocol.handle("ortogestion", async (request) => {
+  // Los protocolos se registran por sesión. La ventana usa persist:ortogestion,
+  // por lo que registrar el handler en la sesión default deja la URL sin handler.
+  const appSession = session.fromPartition("persist:ortogestion");
+  await appSession.protocol.handle("ortogestion", async (request) => {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405 });
     }
