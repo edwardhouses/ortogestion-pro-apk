@@ -87,7 +87,7 @@ for (const marker of [
   'function canDeleteClinical', 'function canManageUsers', 'administracion',
   'appendAudit(_editingUser?\'editar_usuario\':\'crear_usuario\'', 'appendAudit(\'eliminar_usuario\'', 'saveUsers(previousUsers)', 'saveUsers(users);showAppAlert(\'No se pudo registrar la eliminación',
   'auditIntegrityOk&&!!currentUser&&[\'ortodoncista\',\'admin\'].includes(currentUser.role)', 'async function exportAll',
-  'async function importAll', 'function appendAudit', 'Mediciones por dientes',
+  'async function importAll', 'function appendAudit', 'async function generarGuiada(p)', 'El texto actual no se guardará automáticamente', 'NO ES UNA PRESCRIPCIÓN NI UN PLAN TERAPÉUTICO VALIDADO', 'Mediciones por dientes',
   'Mediciones transversales', 'Odontograma (FDI)', 'Visitas (SOAP)',
   'Periodoncia', 'Reabsorción radicular', 'ATM', 'Retención'
 ]) assert.ok(html.includes(marker), `Required capability marker missing: ${marker}`);
