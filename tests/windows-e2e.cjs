@@ -6,6 +6,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn, execFileSync } = require("node:child_process");
+const net = require("node:net");
 
 const exe = process.argv[2];
 if (!exe) throw new Error("Uso: node tests/windows-e2e.cjs <ruta-al-exe>");
@@ -18,7 +19,19 @@ const log = await fs.open(logPath, "w");
 let child;
 let browser;
 
-async function waitForCdp(timeoutMs = 60000) {
+async function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close(error => error ? reject(error) : resolve(address.port));
+    });
+  });
+}
+
+async function connectToCdp(chromium, port, timeoutMs = 60000) {
+  const endpoint = "http://127.0.0.1:" + port;
   const deadline = Date.now() + timeoutMs;
   let lastError;
   while (Date.now() < deadline) {
@@ -26,20 +39,29 @@ async function waitForCdp(timeoutMs = 60000) {
       throw new Error("El EXE terminó antes de abrir DevTools. Código: " + child.exitCode);
     }
     try {
-      const response = await fetch("http://127.0.0.1:9222/json/version");
-      if (response.ok) return await response.json();
+      const response = await fetch(endpoint + "/json/version");
+      if (response.ok) {
+        try {
+          return await chromium.connectOverCDP(endpoint);
+        } catch (error) {
+          lastError = error;
+        }
+      }
     } catch (error) {
       lastError = error;
     }
     await new Promise(resolve => setTimeout(resolve, 750));
   }
-  throw new Error("El EXE no abrió el puerto CDP 9222 en 60 s. " + String(lastError || ""));
+  throw new Error("No se pudo establecer una conexión CDP estable en " + endpoint + ". " + String(lastError || ""));
 }
 
 try {
   const { chromium } = require("playwright-core");
+  const debugPort = await getFreePort();
   child = spawn(exe, [
-    "--remote-debugging-port=9222",
+    "--remote-debugging-port=" + debugPort,
+    "--remote-debugging-address=127.0.0.1",
+    "--remote-allow-origins=*",
     "--user-data-dir=" + profile,
     "--no-first-run",
     "--no-default-browser-check"
@@ -48,8 +70,7 @@ try {
   child.stdout.on("data", data => log.write(data));
   child.stderr.on("data", data => log.write(data));
 
-  await waitForCdp();
-  browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+  browser = await connectToCdp(chromium, debugPort);
   const contexts = browser.contexts();
   assert.ok(contexts.length > 0, "Electron no expuso ningún contexto Chromium");
   const pages = contexts.flatMap(context => context.pages());
