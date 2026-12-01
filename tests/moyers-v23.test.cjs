@@ -83,4 +83,43 @@ assert.match(html, /Tablas publicadas inicialmente en 1958 y modificadas en 1976
 assert.match(html, /MOYERS-1958-1976-TRANSCRIPTION-2017/);
 assert.match(html, /Tanaka-Johnston/);
 assert.match(html, /Moyers \$\{moyPercentile\}/);
-console.log('PASS: Moyers tables, sex/arch/percentile selection, interpolation, range guards and saved snapshot.');
+
+// Integration test: the clinical calculator must persist the selected side and
+// calculate discrepancies against one quadrant's available space.
+const calcStart = html.indexOf('function calcOrto(');
+const calcEnd = html.indexOf('\nfunction ', calcStart + 10);
+assert.ok(calcStart >= 0 && calcEnd > calcStart, 'calcOrto integration function must exist');
+const integrationContext = vm.createContext({
+  Number, Math, Date,
+  NORMAS: {}, NORMAS_UNIVERSAL: {}, AJUSTE_BIOTIPO: {},
+  NORM_VERSION: 'test', currentId: null,
+  getP: () => null,
+  normsForSchool: () => ({}),
+  ageOnDate: () => null
+});
+vm.runInContext(
+  html.slice(helperStart, helperEnd) + '\n' +
+  html.slice(calcStart, calcEnd) +
+  '\nglobalThis.__calcOrto=calcOrto;',
+  integrationContext
+);
+const form = {
+  inc:{value:'21.5'}, dsup:{value:'20.0'}, dinf:{value:'19.0'},
+  moySexo:{value:'F'}, moyPercentil:{value:'75'}, moyLado:{value:'D'},
+  denticion:{value:'mixta'}, fecha:{value:'2026-12-01'},
+  escuela:{value:''}, biotipo:{value:''}
+};
+const integrated = integrationContext.__calcOrto(form,{sexo:'F',denticion:'mixta'}).calc;
+assert.equal(integrated.moyers.maxilla,20.9);
+assert.equal(integrated.moyers.mandible,20.6);
+assert.equal(integrated.moyers.side,'D');
+assert.equal(integrated.moyersDiscSup,-0.9);
+assert.equal(integrated.moyersDiscInf,-1.6);
+const noSideForm = {...form,moyLado:{value:''}};
+const noSide = integrationContext.__calcOrto(noSideForm,{sexo:'F',denticion:'mixta'}).calc;
+assert.equal(noSide.spaceSideMissing,true, 'space discrepancies must require side identification');
+assert.equal(noSide.moyers.side,null);
+const permanent = integrationContext.__calcOrto({...form,denticion:{value:'permanente'}},{sexo:'F',denticion:'permanente'}).calc;
+assert.equal(permanent.moyers,undefined, 'Moyers mixed-dentition prediction must not run for permanent dentition');
+
+console.log('PASS: Moyers tables, interpolation, range guards, side-aware calculation, and saved snapshot.');
