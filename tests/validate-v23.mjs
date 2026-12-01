@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
 
 const html = fs.readFileSync('app/index.html', 'utf8');
 const read = (p) => fs.readFileSync(p, 'utf8');
@@ -10,6 +11,20 @@ assert.match(html, /const APP_VERSION='2\.3\.0';/, 'APP_VERSION must be 2.3.0');
 assert.match(html, /const SCHEMA_VERSION='orto_v3';/, 'schema must be orto_v3');
 assert.match(html, /const IDB_NAME='ortogestion_pro_v3';/, 'IndexedDB must use isolated v3 database');
 assert.match(html, /const USERS_KEY='orto_users_v3';/, 'users must use isolated v3 namespace');
+assert.match(html, /PASSWORD_KDF_VERSION=2, PASSWORD_KDF_ITERATIONS=600000/, 'new password records must use the separated-key KDF version');
+assert.match(html, /OrtoGestionPro\/auth-verifier\/v2/, 'password verifier must use a dedicated HKDF context');
+assert.match(html, /OrtoGestionPro\/dek-wrap\/v2/, 'DEK wrapping key must use a distinct HKDF context');
+assert.match(html, /async function verifyAndUnwrapPasswordAuth/, 'password login must use the versioned verifier and DEK unwrap path');
+assert.match(html, /if\(verified\.legacy\)[\s\S]*?Object\.assign\(u,\{salt:newSalt,\.\.\.upgraded\}\)/, 'legacy accounts must be rewrapped after successful login');
+assert.match(html, /const passwordAuth=await createPasswordAuth\(p1,salt,rawDEK\)/, 'password reset and user password changes must use separated derived keys');
+const cryptoStart = html.indexOf('function b64uFromBytes');
+const cryptoEnd = html.indexOf('async function encryptImageBlob', cryptoStart);
+assert.ok(cryptoStart >= 0 && cryptoEnd > cryptoStart, 'password crypto helpers must be extractable for runtime regression tests');
+const cryptoContext = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer, btoa, atob, console });
+vm.runInContext(html.slice(cryptoStart, cryptoEnd), cryptoContext, { timeout: 5000 });
+const cryptoResult = await vm.runInContext(`(async()=>{const password='Correct-Horse-Battery-2026';const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));const dek=crypto.getRandomValues(new Uint8Array(32));const auth=await createPasswordAuth(password,salt,dek);const legacyRoot=await pbkdf2(password,salt,600000);if(auth.hash===b64uFromBytes(legacyRoot))throw new Error('stored verifier equals PBKDF2 root');const user={salt,...auth};const good=await verifyAndUnwrapPasswordAuth(user,password);if(!good||good.legacy||b64uFromBytes(good.dekRaw)!==b64uFromBytes(dek))throw new Error('valid password did not recover original DEK');const bad=await verifyAndUnwrapPasswordAuth(user,'wrong-password');if(bad!==null)throw new Error('wrong password was accepted');return 'HKDF verifier separation, DEK round-trip, and wrong-password rejection passed';})()`, cryptoContext, { timeout: 30000 });
+assert.match(cryptoResult, /passed/, 'runtime password crypto regression must pass');
+
 assert.doesNotMatch(html, /async function migrateV5IfNeeded/, 'legacy auto-migration must not be present');
 assert.match(html, /blob\.schema!==SCHEMA_VERSION/, 'login must reject a mismatched schema explicitly');
 assert.match(html, /parsed\.schema!==SCHEMA_VERSION/, 'backup restore must reject a mismatched schema before writing');
