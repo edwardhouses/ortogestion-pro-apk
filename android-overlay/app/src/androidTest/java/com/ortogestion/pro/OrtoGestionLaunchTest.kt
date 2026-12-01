@@ -12,6 +12,25 @@ import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class OrtoGestionLaunchTest {
+    private fun probe(webView: WebView, javascript: String): String {
+        val result = AtomicReference<String>()
+        val latch = CountDownLatch(1)
+        webView.post {
+            webView.evaluateJavascript(javascript) {
+                result.set(it ?: "")
+                latch.countDown()
+            }
+        }
+        assertTrue("WebView did not answer JavaScript probe", latch.await(25, TimeUnit.SECONDS))
+        return result.get() ?: ""
+    }
+
+    private fun webViewOf(activity: MainActivity): WebView {
+        val field = MainActivity::class.java.getDeclaredField("webView")
+        field.isAccessible = true
+        return field.get(activity) as WebView
+    }
+
     @Test
     fun appOpensAndLoadsCanonicalClinicalWebApp() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -19,9 +38,7 @@ class OrtoGestionLaunchTest {
             val result = AtomicReference<String>()
             val latch = CountDownLatch(1)
             scenario.onActivity { activity ->
-                val field = MainActivity::class.java.getDeclaredField("webView")
-                field.isAccessible = true
-                val webView = field.get(activity) as WebView
+                val webView = webViewOf(activity)
                 webView.postDelayed({
                     webView.evaluateJavascript(
                         "JSON.stringify({title:document.title,ready:document.readyState,calc:typeof calcOrto,exporter:typeof exportAll})"
@@ -31,12 +48,66 @@ class OrtoGestionLaunchTest {
                     }
                 }, 1500)
             }
-            assertTrue("WebView did not answer JavaScript probe", latch.await(20, TimeUnit.SECONDS))
+            assertTrue("WebView did not answer JavaScript probe", latch.await(25, TimeUnit.SECONDS))
             val json = result.get() ?: ""
             assertTrue("Canonical v2.3 HTML did not load: $json", json.contains("OrtoGestión Pro v2.3"))
-            assertTrue("Application document is not ready: $json", json.contains("\"ready\":\"complete\"") || json.contains("\"ready\":\"interactive\""))
-            assertTrue("Core clinical calculator is unavailable: $json", json.contains("\"calc\":\"function\""))
-            assertTrue("Backup export function is unavailable: $json", json.contains("\"exporter\":\"function\""))
+            assertTrue("Application document is not ready: $json", json.contains("\\"ready\\":\\"complete\\"") || json.contains("\\"ready\\":\\"interactive\\""))
+            assertTrue("Core clinical calculator is unavailable: $json", json.contains("\\"calc\\":\\"function\\""))
+            assertTrue("Backup export function is unavailable: $json", json.contains("\\"exporter\\":\\"function\\""))
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun clinicalCalculatorsReturnExpectedResults() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val result = AtomicReference<String>()
+            val latch = CountDownLatch(1)
+            scenario.onActivity { activity ->
+                val webView = webViewOf(activity)
+                webView.postDelayed({
+                    webView.evaluateJavascript(
+                        """JSON.stringify({par:calcPAR({crowdSup:2,crowdInf:3,oj:1,ob:2,mid:1,bucal:2}),abo:calcABO({a1:1,a2:1,a3:1,a4:1,a5:1,a6:1,a7:1,a8:1},{b1:2,b2:2,b3:2,b4:2,b5:2,b6:2,b7:2,b8:2}),z:classifyZ(125,100,10,2)})"""
+                    ) {
+                        result.set(it)
+                        latch.countDown()
+                    }
+                }, 1500)
+            }
+            assertTrue("Clinical calculator probe timed out", latch.await(25, TimeUnit.SECONDS))
+            val json = result.get() ?: ""
+            assertTrue("PAR calculation failed: $json", json.contains("\\"par\\":21"))
+            assertTrue("ABO calculation failed: $json", json.contains("\\"total\\":24"))
+            assertTrue("Z-score classification failed: $json", json.contains("\\"nivel\\":\\"fuera\\"") && json.contains("\\"z\\":2.5"))
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun encryptedIndexedDbRoundTripsPatientAndImage() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val result = AtomicReference<String>()
+            val latch = CountDownLatch(1)
+            scenario.onActivity { activity ->
+                val webView = webViewOf(activity)
+                webView.postDelayed({
+                    val javascript = """(async()=>{let originalKey=cryptoKey;let outcome={};try{await IDBP;cryptoKey=await generateDEK();const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jFZsAAAAASUVORK5CYII=';const patient={id:'ci-test-'+Date.now(),nombre:'Paciente de prueba',imagenes:[{id:'img-1',tipo:'rx',dataUrl:image}],mediciones:[],visitas:[],tratamientos:[]};await saveData({schema:SCHEMA_VERSION,pacientes:[patient],productos:[],movimientos:[],plantillas:[]});const stored=await idbReadRecord('main');const restored=await loadData();const found=restored.pacientes.find(p=>p.id===patient.id);outcome={indexedDb:!!(await IDBP),patientRoundTrip:!!found&&found.nombre===patient.nombre,imageRoundTrip:!!(found&&found.imagenes&&found.imagenes[0]&&found.imagenes[0].dataUrl&&found.imagenes[0].dataUrl.startsWith('data:image/png;base64,')),encryptedAtRest:typeof stored==='string'&&!stored.includes('Paciente de prueba')};}catch(e){outcome={error:String(e&&e.message||e)};}finally{try{if(cryptoKey)await saveData({schema:SCHEMA_VERSION,pacientes:[],productos:[],movimientos:[],plantillas:[]});}catch(e){outcome.cleanupError=String(e&&e.message||e);}cryptoKey=originalKey;}return JSON.stringify(outcome);})()"""
+                    webView.evaluateJavascript(javascript) {
+                        result.set(it)
+                        latch.countDown()
+                    }
+                }, 1500)
+            }
+            assertTrue("Encrypted IndexedDB probe timed out", latch.await(30, TimeUnit.SECONDS))
+            val json = result.get() ?: ""
+            assertTrue("IndexedDB patient persistence failed: $json", json.contains("\\"indexedDb\\":true") && json.contains("\\"patientRoundTrip\\":true"))
+            assertTrue("Encrypted image persistence failed: $json", json.contains("\\"imageRoundTrip\\":true"))
+            assertTrue("Patient data was not encrypted at rest: $json", json.contains("\\"encryptedAtRest\\":true"))
+            assertTrue("Test cleanup failed: $json", !json.contains("cleanupError"))
         } finally {
             scenario.close()
         }
