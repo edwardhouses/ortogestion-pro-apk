@@ -181,12 +181,14 @@ for (const marker of [
   'Mediciones transversales', 'Odontograma (FDI)', 'Visitas (SOAP)',
   'Periodoncia', 'Reabsorción radicular', 'ATM', 'Retención'
 ]) assert.ok(html.includes(marker), `Required capability marker missing: ${marker}`);
-assert.match(html, /oj:\[0,9\]/, 'PAR overjet/reverse-overjet range must allow the full UK-PAR categories');
-assert.match(html, /ob:\[0,4\]/, 'PAR overbite/open-bite range must follow UK-PAR categories');
-assert.match(html, /mid:\[0,2\]/, 'PAR midline range must be 0–2');
-assert.match(html, /bucal:\[0,14\]/, 'PAR buccal score must allow both sides and all three planes');
+assert.match(html, /oj:\[0,4\]/, 'PAR overjet or anterior-crossbite score must be 0–4');
+assert.match(html, /ob:\[0,4\]/, 'PAR overbite or open-bite score must be 0–4');
+assert.match(html, /bucalAPD:\[0,2\].*bucalVD:\[0,1\].*bucalTD:\[0,4\]/, 'right buccal PAR components must use the correct sagittal, vertical and transverse ranges');
+assert.match(html, /bucalAPI:\[0,2\].*bucalVI:\[0,1\].*bucalTI:\[0,4\]/, 'left buccal PAR components must use the correct sagittal, vertical and transverse ranges');
+assert.match(html, /f\.obType\.value==='overbite'&&par\.ob>3/, 'PAR overbite must be capped at 3 while open bite may score 4');
+assert.match(html, /bucal=par\.bucalAPD\+par\.bucalVD\+par\.bucalTD\+par\.bucalAPI\+par\.bucalVI\+par\.bucalTI/, 'PAR posterior score must sum all six side/plane components');
 assert.match(html, /Number\.isInteger\(value\)/, 'PAR scores must be integer categories within their validated ranges');
-assert.match(html, /scoreVersion:'UK-PAR-simplificado-v2'/, 'PAR records must identify the simplified scoring version');
+assert.match(html, /scoreVersion:'UK-PAR-11-components-v3'/, 'PAR records must identify the full 11-component scoring version');
 assert.match(html, /const reduction=\(\(Number\(initial\.total\)-Number\(r\.total\)\)\/Number\(initial\.total\)\)\*100/, 'PAR percentage reduction must use the initial weighted score as denominator');
 assert.match(html, /Gran mejoría \(≥70%\)/, 'PAR outcome must identify the conventional 70 percent improvement threshold');
 assert.match(html, /Reducción respecto al PAR inicial/, 'PAR progress/final records must show percentage reduction when a baseline exists');
