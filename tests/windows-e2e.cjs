@@ -1,5 +1,6 @@
 "use strict";
 
+async function main() {
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
@@ -114,3 +115,7 @@ try {
   await log.close().catch(() => {});
   await fs.rm(profile, { recursive: true, force: true }).catch(() => {});
 }
+
+}
+
+main().catch(error => { console.error(error && error.stack || error); process.exitCode = 1; });
