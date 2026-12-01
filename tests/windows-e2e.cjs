@@ -117,6 +117,24 @@ try {
     assert.equal(details.version, "2.3.0", "La versión cargada no es 2.3.0");
   }
 
+  // Verify that the legal/clinical acknowledgement is a real gate, not merely visible text.
+  const consent = page.locator("#chkDisclaimer");
+  const continueButton = page.locator("#btnAceptarDisclaimer");
+  assert.equal(await consent.isVisible(), true, "No se mostró el consentimiento legal inicial");
+  assert.equal(await continueButton.isDisabled(), true, "El consentimiento no debe permitir continuar sin aceptación");
+  await consent.check();
+  assert.equal(await continueButton.isEnabled(), true, "Aceptar el aviso no habilitó el acceso");
+  await continueButton.click();
+  await page.waitForFunction(() => {
+    const screen = document.getElementById("authScreen");
+    const setup = document.getElementById("authSetup");
+    return screen && getComputedStyle(screen).display !== "none" &&
+      setup && getComputedStyle(setup).display !== "none";
+  }, null, { timeout: 10000 });
+  assert.ok(await page.locator("#setupUser").isVisible(), "No se abrió la configuración inicial de la cuenta");
+  console.log("PASS: consentimiento legal bloquea el acceso hasta su aceptación");
+  console.log("PASS: configuración inicial de cuenta visible tras aceptar");
+
   console.log("PASS: EXE portátil iniciado");
   console.log("PASS: interfaz cargada: " + details.title);
   console.log("INFO: controles detectados: " + details.controls.length);
