@@ -10,6 +10,7 @@ on:
       - 'OrtoGestion-Pro-Windows-Portable.zip'
       - '.github/workflows/windows-portable.yml'
       - 'tests/validate-v23.mjs'
+      - 'tests/windows-e2e.cjs'
       - 'native/windows/**'
 
 permissions:
