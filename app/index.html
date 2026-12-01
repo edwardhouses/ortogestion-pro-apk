@@ -2289,7 +2289,82 @@ async function exportAudit(){if(!canManageUsers()||!cryptoKey){showAppAlert('Sol
 
 /* Form */
 function openForm(id){editingId=id;const form=document.getElementById('form-paciente');form.reset();document.getElementById('form-titulo').textContent=id?'Editar paciente':'Nuevo paciente';if(id){const p=getP(id);if(p){['nombre','expediente','nacimiento','sexo','telefono','email','tutor','alergias','antecedentes','asa','habitos','atm','menarquia','inicio','estado','proxima','ultimocontrol','pago','escuela','biotipo','denticion','cvm','diagnostico','placa','sangrado','higiene','movilidad','consentSigner','consentRelation','consentDate','consentSupportId','consentText','notas'].forEach(k=>{if(form[k]&&p[k]!=null)form[k].value=p[k];});form.consentTrat.checked=!!p.consentTrat;form.consentDatos.checked=!!p.consentDatos;form.consentImagenes.checked=!!p.consentImagenes;}}document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-formulario').classList.add('active');document.getElementById('page-title').textContent=id?'Editar paciente':'Nuevo paciente';}
-async function guardarPaciente(f){if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}const payload={nombre:f.nombre.value.trim(),expediente:f.expediente.value.trim()||nextExpediente(),nacimiento:f.nacimiento.value,sexo:f.sexo.value,telefono:f.telefono.value.trim(),email:f.email.value.trim(),tutor:f.tutor.value.trim(),alergias:f.alergias.value.trim(),antecedentes:f.antecedentes.value.trim(),asa:f.asa.value,habitos:f.habitos.value.trim(),atm:f.atm.value,menarquia:f.menarquia.value,inicio:f.inicio.value,estado:f.estado.value,proxima:f.proxima.value,ultimocontrol:f.ultimocontrol.value,pago:f.pago.value?+f.pago.value:0,escuela:f.escuela.value,biotipo:f.biotipo.value,denticion:f.denticion.value,cvm:f.cvm.value,diagnostico:f.diagnostico.value.trim(),placa:f.placa.value!==''?+f.placa.value:null,sangrado:f.sangrado.value!==''?+f.sangrado.value:null,higiene:f.higiene.value,movilidad:f.movilidad.value,consentTrat:f.consentTrat.checked,consentDatos:f.consentDatos.checked,consentImagenes:f.consentImagenes.checked,consentSigner:f.consentSigner.value.trim(),consentRelation:f.consentRelation.value,consentDate:f.consentDate.value,consentSupportId:f.consentSupportId.value.trim(),consentText:f.consentText.value.trim(),notas:f.notas.value.trim()};const patientAge=ageOnDate(payload.nacimiento,new Date().toISOString().slice(0,10));if(patientAge!==null&&patientAge<18&&!payload.tutor){showAppAlert('No se puede guardar: el paciente es menor de 18 años y falta registrar el tutor o representante legal.');return;}if(editingId){const prev=getP(editingId);const oldConsent=prev.consentEvidence||{};payload.consentEvidence={...oldConsent};['consentTrat','consentDatos','consentImagenes'].forEach(k=>{const wasGranted=!!prev[k];if(payload[k]){if(oldConsent[k]){if(oldConsent[k].status==='revocado')payload.consentEvidence[k]={status:'registrado',recordedAt:new Date().toISOString(),recordedBy:currentUser?.user||'desconocido',textVersion:'consentimientos-v1',supportDeclaredByOperator:true};}else if(wasGranted){payload.consentEvidence[k]={status:'legacy_sin_evidencia',migratedAt:new Date().toISOString(),note:'Consentimiento booleano previo; no hay fecha, firmante ni soporte verificable en el registro antiguo.'};}else{payload.consentEvidence[k]={status:'registrado',recordedAt:new Date().toISOString(),recordedBy:currentUser?.user||'desconocido',textVersion:'consentimientos-v1',supportDeclaredByOperator:true};}}else if(oldConsent[k]&&oldConsent[k].status!=='revocado')payload.consentEvidence[k]={...oldConsent[k],status:'revocado',revokedAt:new Date().toISOString(),revokedBy:currentUser?.user||'desconocido'};});const auditFields=['nombre','expediente','nacimiento','sexo','telefono','email','tutor','alergias','antecedentes','asa','habitos','atm','menarquia','inicio','estado','proxima','ultimocontrol','pago','escuela','biotipo','denticion','cvm','diagnostico','placa','sangrado','higiene','movilidad','consentTrat','consentDatos','consentImagenes','consentEvidence','notas'];const before=Object.fromEntries(auditFields.map(k=>[k,prev[k]??null]));const after=Object.fromEntries(auditFields.map(k=>[k,payload[k]??null]));const changed=auditFields.filter(k=>before[k]!==after[k]);Object.assign(prev,payload);if(changed.length)await appendAuditChange('editar_paciente',editingId,'ficha_paciente',editingId,before,after,{camposEditados:changed});}else{payload.consentEvidence={};['consentTrat','consentDatos','consentImagenes'].forEach(k=>{if(payload[k])payload.consentEvidence[k]={status:'registrado',recordedAt:new Date().toISOString(),recordedBy:currentUser?.user||'desconocido',textVersion:'consentimientos-v1',supportDeclaredByOperator:true};});const n={id:uid(),...payload,mediciones:[],imagenes:[],visitas:[],resultados:[],guiada:{problemas:'',objetivos:'',plan:''},retencion:null,audit:[],odontograma:{},comparaciones:[]};data.pacientes.push(n);await appendAuditChange('nuevo_paciente',n.id,'ficha_paciente',n.id,null,payload,{expediente:payload.expediente});}await save();showView('pacientes');}
+async function guardarPaciente(f){
+  if(!canWriteClinical()){showAppAlert('Tu rol no tiene permisos para modificar datos clínicos o la licencia está en modo lectura.');return;}
+  const payload={
+    nombre:f.nombre.value.trim(),expediente:f.expediente.value.trim()||nextExpediente(),nacimiento:f.nacimiento.value,sexo:f.sexo.value,
+    telefono:f.telefono.value.trim(),email:f.email.value.trim(),tutor:f.tutor.value.trim(),alergias:f.alergias.value.trim(),antecedentes:f.antecedentes.value.trim(),
+    asa:f.asa.value,habitos:f.habitos.value.trim(),atm:f.atm.value,menarquia:f.menarquia.value,inicio:f.inicio.value,estado:f.estado.value,
+    proxima:f.proxima.value,ultimocontrol:f.ultimocontrol.value,pago:f.pago.value?+f.pago.value:0,escuela:f.escuela.value,biotipo:f.biotipo.value,
+    denticion:f.denticion.value,cvm:f.cvm.value,diagnostico:f.diagnostico.value.trim(),placa:f.placa.value!==''?+f.placa.value:null,
+    sangrado:f.sangrado.value!==''?+f.sangrado.value:null,higiene:f.higiene.value,movilidad:f.movilidad.value,
+    consentTrat:f.consentTrat.checked,consentDatos:f.consentDatos.checked,consentImagenes:f.consentImagenes.checked,
+    consentSigner:f.consentSigner.value.trim(),consentRelation:f.consentRelation.value,consentDate:f.consentDate.value,
+    consentSupportId:f.consentSupportId.value.trim(),consentText:f.consentText.value.trim(),notas:f.notas.value.trim()
+  };
+  const now=new Date().toISOString(),today=now.slice(0,10),patientAge=ageOnDate(payload.nacimiento,today);
+  if(patientAge!==null&&patientAge<18&&!payload.tutor){showAppAlert('No se puede guardar: el paciente es menor de 18 años y falta registrar el tutor o representante legal.');return;}
+  const consentKeys=['consentTrat','consentDatos','consentImagenes'],selected=consentKeys.filter(k=>payload[k]);
+  let prev=editingId?getP(editingId):null;
+  if(editingId&&!prev)throw new Error('No se encontró el paciente que se intenta editar.');
+  if(selected.length){
+    const oldEvidence=prev?.consentEvidence||{};
+    const needsNewEvidence=selected.some(k=>!oldEvidence[k]||oldEvidence[k].status==='revocado');
+    const metadataProvided=!!(payload.consentSigner||payload.consentRelation||payload.consentDate||payload.consentText||payload.consentSupportId);
+    if(needsNewEvidence||metadataProvided){
+      if(!payload.consentSigner||!payload.consentRelation||!payload.consentDate||!payload.consentText){
+        showAppAlert('No se puede registrar el consentimiento: complete firmante, relación, fecha y texto exacto aplicado.');return;
+      }
+      if(payload.consentDate>today){showAppAlert('La fecha del consentimiento no puede ser futura.');return;}
+      if(patientAge!==null&&patientAge<18&&!['Madre/padre','Tutor legal','Representante legal','Otro autorizado'].includes(payload.consentRelation)){
+        showAppAlert('Para un paciente menor, registre al padre, madre, tutor o representante autorizado que firma el consentimiento.');return;
+      }
+    }
+  }
+  let supportImage=null;
+  if(payload.consentSupportId){
+    supportImage=(prev?.imagenes||[]).find(img=>img.id===payload.consentSupportId&&img.tipo==='consent')||null;
+    if(!supportImage){showAppAlert('El ID de soporte no corresponde a una imagen de consentimiento adjunta a este paciente. Súbala primero a la galería con tipo «consent».');return;}
+  }
+  const evidenceFor=(k,old)=>{
+    if(!payload[k])return old&&old.status!=='revocado'?{...old,status:'revocado',revokedAt:now,revokedBy:currentUser?.user||'desconocido'}:old||null;
+    if(old&&old.status!=='revocado'&&!payload.consentSigner&&!payload.consentDate&&!payload.consentText&&!payload.consentSupportId)return old;
+    return {
+      status:supportImage?'registrado':'pendiente_soporte',
+      recordedAt:now,recordedBy:currentUser?.user||'desconocido',
+      signer:payload.consentSigner,signerRelation:payload.consentRelation,signedAt:payload.consentDate,
+      textVersion:'texto-clinica-registrado-v2',consentText:payload.consentText,
+      supportImageId:supportImage?.id||null,
+      note:supportImage?'Imagen de consentimiento firmada adjunta y vinculada en la galería.':'Falta adjuntar la imagen del consentimiento firmado en la galería y registrar su ID.'
+    };
+  };
+  const beforeAudit=getAuditChain();
+  if(prev){
+    const previous=JSON.parse(JSON.stringify(prev));
+    const oldConsent=prev.consentEvidence||{};
+    payload.consentEvidence={};
+    consentKeys.forEach(k=>{const ev=evidenceFor(k,oldConsent[k]);if(ev)payload.consentEvidence[k]=ev;});
+    const auditFields=['nombre','expediente','nacimiento','sexo','telefono','email','tutor','alergias','antecedentes','asa','habitos','atm','menarquia','inicio','estado','proxima','ultimocontrol','pago','escuela','biotipo','denticion','cvm','diagnostico','placa','sangrado','higiene','movilidad','consentTrat','consentDatos','consentImagenes','consentSigner','consentRelation','consentDate','consentSupportId','consentText','consentEvidence','notas'];
+    const before=Object.fromEntries(auditFields.map(k=>[k,prev[k]??null]));
+    const after=Object.fromEntries(auditFields.map(k=>[k,payload[k]??null]));
+    const changed=auditFields.filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k]));
+    Object.assign(prev,payload);
+    try{
+      if(changed.length)await appendAuditChange('editar_paciente',editingId,'ficha_paciente',editingId,before,after,{camposEditados:changed});
+      await save();
+    }catch(e){Object.assign(prev,previous);auditCache=beforeAudit;throw e;}
+  }else{
+    payload.consentEvidence={};
+    consentKeys.forEach(k=>{const ev=evidenceFor(k,null);if(ev)payload.consentEvidence[k]=ev;});
+    const n={id:uid(),...payload,mediciones:[],imagenes:[],visitas:[],resultados:[],guiada:{problemas:'',objetivos:'',plan:''},retencion:null,audit:[],odontograma:{},comparaciones:[]};
+    data.pacientes.push(n);
+    try{
+      await appendAuditChange('nuevo_paciente',n.id,'ficha_paciente',n.id,null,payload,{expediente:payload.expediente});
+      await save();
+    }catch(e){data.pacientes=data.pacientes.filter(x=>x.id!==n.id);auditCache=beforeAudit;throw e;}
+  }
+  showView('pacientes');
+}
 
 /* ===== ALMACÉN / ECONOMÍA ===== */
 function uidInv(){return 'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
