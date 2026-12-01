@@ -2267,8 +2267,8 @@ async function readFile(file,options={}){
   let blob=file,compressed=false,mimeType=file.type;
   if(options.compress===true&&file.type!=='image/gif'&&typeof createImageBitmap==='function'){
     let bitmap=null,canvas=null;
+    try{bitmap=await createImageBitmap(file);}catch(err){throw new Error('No se pudo decodificar la imagen; el archivo no se importó.');}
     try{
-      bitmap=await createImageBitmap(file);
       if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>60000000)throw new Error('La imagen supera el límite seguro de resolución (60 megapíxeles). Redúcela antes de importarla.');
       const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
       canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
