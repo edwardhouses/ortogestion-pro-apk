@@ -9,10 +9,10 @@ source = target.read_text(encoding="utf-8")
 
 def once(old: str, new: str, label: str) -> None:
     global source
+    if new in source:
+        return
     count = source.count(old)
     if count == 0:
-        if new in source:
-            return
         raise SystemExit(f"No se encontró el bloque esperado: {label}")
     if count != 1:
         raise SystemExit(f"Se esperaba una sola coincidencia para {label}; encontradas: {count}")
