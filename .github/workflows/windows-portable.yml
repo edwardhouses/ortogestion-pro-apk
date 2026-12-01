@@ -1,7 +1,15 @@
-name: Build OrtoGestion Pro Windows Portable EXE
+name: Build OrtoGestion Pro Windows Portable EXE v2.3
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/ortogestion-pro-v23
+    paths:
+      - 'app/index.html'
+      - 'OrtoGestion-Pro-Windows-Portable.zip'
+      - '.github/workflows/windows-portable.yml'
+      - 'tests/validate-v23.mjs'
 
 permissions:
   contents: read
@@ -33,6 +41,17 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Validate OrtoGestión Pro v2.3 source
+        run: node tests/validate-v23.mjs
+
+      - name: Set Windows package version to 2.3.0
+        shell: pwsh
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: |
+          $package = Get-Content -Raw 'package.json' | ConvertFrom-Json
+          $package.version = '2.3.0'
+          $package | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 'package.json'
+
       - name: Install dependencies
         working-directory: source/OrtoGestion-Pro-Windows-Portable
         run: npm install --no-audit --no-fund
@@ -45,10 +64,20 @@ jobs:
         working-directory: source/OrtoGestion-Pro-Windows-Portable
         run: npm run dist:win
 
+      - name: Normalize portable executable name
+        shell: pwsh
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: |
+          $exe = Get-ChildItem 'dist/*.exe' | Select-Object -First 1
+          if (!$exe) { throw 'No se generó el EXE portátil.' }
+          if ($exe.Name -ne 'OrtoGestion-Pro-2.3-portable-x64.exe') {
+            Rename-Item -LiteralPath $exe.FullName -NewName 'OrtoGestion-Pro-2.3-portable-x64.exe' -Force
+          }
+
       - name: Upload portable EXE
         uses: actions/upload-artifact@v6
         with:
-          name: OrtoGestion-Pro-2.1-Windows-Portable
+          name: OrtoGestion-Pro-2.3-Windows-Portable
           path: source/OrtoGestion-Pro-Windows-Portable/dist/*.exe
           if-no-files-found: error
           retention-days: 30
