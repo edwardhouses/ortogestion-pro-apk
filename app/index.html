@@ -2069,7 +2069,6 @@ async function aplicarRespaldoParsed(parsed,backupWasEncrypted){
       showAppAlert('Respaldo rechazado: la entrada '+i+' de auditoría tiene una estructura inválida. No se modificó la base actual.');return;
     }
   }
-  const auditCheck=await verifyAuditChain.call(null);
   const previousAuditCache=auditCache;
   try{
     auditCache=parsed.audit;
