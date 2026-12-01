@@ -42,6 +42,13 @@ assert.match(html, /La apertura de IndexedDB está bloqueada/, 'blocked IndexedD
 assert.match(html, /colección de imágenes del paciente/i, 'image collections must be validated before persistence');
 assert.match(html, /Identificador de imagen duplicado en el paciente/, 'duplicate image IDs must be rejected to prevent encrypted blob collisions');
 assert.match(html, /no contiene datos ni referencia cifrada/, 'image records without payload or encrypted blob reference must be rejected');
+const loadImageFn = html.slice(html.indexOf('async function loadData()'), html.indexOf('async function saveData(', html.indexOf('async function loadData()')));
+assert.match(loadImageFn, /Rehidratar imágenes en IndexedDB, almacenamiento local y puente nativo por igual/, 'images must be rehydrated when the native storage bridge is active');
+assert.ok(!/if\(db&&!SafeStorage\.usaPuente\)\s*\{[\s\S]*?Rehidratar imágenes/.test(loadImageFn), 'native bridge must not bypass image rehydration');
+const saveImageFn = html.slice(html.indexOf('async function saveData('), html.indexOf('async function save()', html.indexOf('async function saveData(')));
+assert.match(saveImageFn, /Conservar el blob cifrado existente incluso si el registro llega sin dataUrl/, 'save must preserve existing encrypted image blobs for bridge-backed records');
+assert.match(saveImageFn, /No se puede conservar la imagen/, 'save must fail closed if an existing referenced image blob is missing');
+
 const fallbackSave = html.slice(html.indexOf("async function saveData"), html.indexOf("async function save()"));
 assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("SafeStorage.setItem(STORAGE+'_image_index'"), 'fallback image index must update only after the main snapshot commits');
 assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("for(const ref of prior)"), 'obsolete encrypted images must not be deleted before the main snapshot commits');
