@@ -47,7 +47,7 @@ assert.ok(restoreFn.includes('Respaldo rechazado: contiene imágenes incompletas
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
   'function canDeleteClinical', 'function canManageUsers',
-  'appendAudit(_editingUser?\'editar_usuario\':\'crear_usuario\'', 'appendAudit(\'eliminar_usuario\'', 'saveUsers(previousUsers)', 'saveUsers(users);showAppAlert(\'No se pudo registrar la eliminación'),
+  'appendAudit(_editingUser?\'editar_usuario\':\'crear_usuario\'', 'appendAudit(\'eliminar_usuario\'', 'saveUsers(previousUsers)', 'saveUsers(users);showAppAlert(\'No se pudo registrar la eliminación',
   'auditIntegrityOk&&!!currentUser&&[\'ortodoncista\',\'admin\'].includes(currentUser.role)', 'async function exportAll',
   'async function importAll', 'function appendAudit', 'Mediciones por dientes',
   'Mediciones transversales', 'Odontograma (FDI)', 'Visitas (SOAP)',
