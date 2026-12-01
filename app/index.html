@@ -2066,29 +2066,80 @@ function renderMeds(p){const c=document.getElementById('lista-mediciones');const
 
 /* Semáforo */
 function renderSemaforo(p){
- const c=document.getElementById('semaforoContent');
- const last=(p.mediciones||[]).slice().sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')))[0]||null;
- const escuela=p.escuela||'steiner',norms=normsForSchool(escuela),biotipo=p.biotipo||'Mesofacial',ajuste=AJUSTE_BIOTIPO[biotipo]||{};
- const dominios={esqueletico:{label:'Esquelético',items:[]},dental:{label:'Dental',items:[]},periodontal:{label:'Periodontal',items:[]},biomecanico:{label:'Biomecánico',items:[]},crecimiento:{label:'Crecimiento',items:[]},cooperacion:{label:'Cooperación',items:[]},radiografico:{label:'Seguimiento radiográfico',items:[]}};
- if(last){
-  if(last.anb!=null){const cl=classifyZ(last.anb,2,2,CONFIG.zUmbral);dominios.esqueletico.items.push({txt:`ANB ${last.anb}° · z=${cl.z}`,nivel:cl.nivel});}
-  if(last.wits!=null){const cl=classifyZ(last.wits,0,2,CONFIG.zUmbral);dominios.esqueletico.items.push({txt:`Wits ${last.wits} mm · z=${cl.z}`,nivel:cl.nivel});}
-  if(last.overjet!=null){const cl=classifyZ(last.overjet,2.5,1.5,CONFIG.zUmbral);dominios.dental.items.push({txt:`Overjet ${last.overjet} mm · z=${cl.z}`,nivel:cl.nivel});}
-  if(last.overbite!=null){const cl=classifyZ(last.overbite,2,1.5,CONFIG.zUmbral);dominios.dental.items.push({txt:`Overbite ${last.overbite} mm · z=${cl.z}`,nivel:cl.nivel});}
-  if(last.boltonTotal!=null){const cl=classifyZ(last.boltonTotal,91.3,1.91,CONFIG.zUmbral);dominios.dental.items.push({txt:`Bolton total ${last.boltonTotal}% · z=${cl.z}`,nivel:cl.nivel});}
-  if(last.discSup!=null&&Number(last.discSup)!==0)dominios.dental.items.push({txt:`Discrepancia hueso-diente superior ${last.discSup} mm; valorar magnitud y localización`,nivel:'vigilar'});
-  if(last.discInf!=null&&Number(last.discInf)!==0)dominios.dental.items.push({txt:`Discrepancia hueso-diente inferior ${last.discInf} mm; valorar magnitud y localización`,nivel:'vigilar'});
-  ['impa','sngo','fma','inter'].forEach(k=>{const v=last[k];if(v==null)return;const nm=norms[k]||NORMAS_UNIVERSAL[k];if(!nm)return;const cl=classifyZ(v,nm.mean+(ajuste[k]||0),nm.sd,CONFIG.zUmbral);dominios.biomecanico.items.push({txt:`${nm.label} ${v}${nm.unit} · z=${cl.z}`,nivel:cl.nivel});});
-  evaluarRiesgo(last).forEach(r=>{const movimiento=last.movimiento?` · mecánica registrada: ${last.movimiento}`:' · mecánica no especificada';dominios.biomecanico.items.push({txt:`${r.msg} (${r.v})${r.k==='impa'?movimiento:''}`,nivel:r.nivel===3?'fuera':'vigilar'});});
- }
- // Aggregate the latest periodontal entry per tooth. Findings are shown as counts, not converted into an unsupported diagnosis.
- const perio=(p.clinicalRecords&&p.clinicalRecords.periodontal)||[];const latestByTooth=new Map();perio.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>latestByTooth.set(String(r.tooth),r));
- if(latestByTooth.size){let sites=0,bop=0,plaque=0,supp=0,withPD=0,withCAL=0,withRec=0;latestByTooth.forEach(r=>(r.sites||[]).forEach(x=>{if(x.pd!=null||x.recession!=null||x.cal!=null||x.bop||x.plaque||x.suppuration)sites++;if(x.pd!=null)withPD++;if(x.cal!=null)withCAL++;if(x.recession!=null)withRec++;if(x.bop)bop++;if(x.plaque)plaque++;if(x.suppuration)supp++;}));dominios.periodontal.items.push({txt:`Último registro por diente: ${latestByTooth.size} dientes · ${sites} sitios con algún dato · ${withPD} con PD · ${withCAL} con CAL · ${withRec} con recesión`,nivel:'normal'});if(bop)dominios.periodontal.items.push({txt:`Sangrado al sondaje registrado en ${bop} sitios; revisar en contexto clínico`,nivel:'vigilar'});if(plaque)dominios.periodontal.items.push({txt:`Placa registrada en ${plaque} sitios; revisar higiene y evolución`,nivel:'vigilar'});if(supp)dominios.periodontal.items.push({txt:`Supuración registrada en ${supp} sitios; requiere valoración profesional`,nivel:'vigilar'});}else{if(p.placa!=null)dominios.periodontal.items.push({txt:`Índice de placa heredado: ${p.placa}% (campo previo)`,nivel:'vigilar'});if(p.sangrado!=null)dominios.periodontal.items.push({txt:`Sangrado heredado: ${p.sangrado}% (campo previo)`,nivel:'vigilar'});if(p.movilidad!=null&&p.movilidad!=='')dominios.periodontal.items.push({txt:`Movilidad heredada grado ${p.movilidad}; confirmar escala y diente`,nivel:'vigilar'});}
- const resor=(p.clinicalRecords&&p.clinicalRecords.reabsorcion)||[];if(resor.length){const latest=resor.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];const d=latest.data||{};dominios.radiografico.items.push({txt:`${resor.length} registro(s) de reabsorción · último: diente ${d.tooth||'—'}, ${d.finding||'hallazgo no especificado'} (${latest.date||'sin fecha'})`,nivel:['Sospecha de reabsorción','Reabsorción confirmada por evaluador'].includes(d.finding)?'vigilar':'normal'});if(d.finding==='No concluyente')dominios.radiografico.items.push({txt:'Último estudio no concluyente: documentar limitaciones y seguimiento si procede',nivel:'vigilar'});}
- if(p.cvm){const cvmInfo={'1':'Pre-pico lejano','2':'Pre-pico','3':'Pico inminente','4':'Post-pico','5':'Finalizado','6':'Finalizado'};const n=(+p.cvm>=3&&+p.cvm<=4)?'vigilar':'normal';dominios.crecimiento.items.push({txt:`CVM ${p.cvm}: ${cvmInfo[p.cvm]||''}`,nivel:n});}
- if(p.higiene){const n={excelente:'normal',buena:'normal',regular:'vigilar',deficiente:'fuera'}[p.higiene]||'vigilar';dominios.cooperacion.items.push({txt:`Higiene: ${p.higiene}`,nivel:n});}
- const colorDe=n=>n==='fuera'?'rojo':n==='vigilar'?'amarillo':n==='sin_datos'?'gris':'verde';
- c.innerHTML='<div style="font-size:.78rem;color:#92400e;margin-bottom:.6rem">Indicadores de registro y desviaciones estadísticas: no son diagnósticos, pronósticos ni niveles de urgencia. Los hallazgos periodontales y radiográficos requieren interpretación profesional. Las referencias estadísticas son fijas y no están individualizadas por edad, sexo, maduración o población; no aplican ajustes por biotipo. La ausencia de registros no significa ausencia de enfermedad.</div><div class="semaforo-grid">'+Object.keys(dominios).map(k=>{const d=dominios[k];const peor=d.items.length?d.items.reduce((a,it)=>it.nivel==='fuera'?'fuera':(it.nivel==='vigilar'&&a!=='fuera'?'vigilar':a),'normal'):'sin_datos';const color=colorDe(peor);const nt=peor==='fuera'?'DESVIACIÓN ESTADÍSTICA':peor==='vigilar'?'REVISIÓN CLÍNICA':peor==='sin_datos'?'SIN DATOS':'DATOS REGISTRADOS';return `<div class="semaforo-item ${color}"><h4>${d.label}<span class="nivel ${color}">${nt}</span></h4>${d.items.length?`<ul>${d.items.map(it=>`<li>• ${esc(it.txt)}</li>`).join('')}</ul>`:'<ul><li>No evaluado / sin registros</li></ul>'}</div>`;}).join('')+'</div>';
+  const c=document.getElementById('semaforoContent');
+  const last=(p.mediciones||[]).slice().sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')))[0]||null;
+  const norms=normsForSchool(p.escuela||'steiner');
+  const dominios={
+    esqueletico:{label:'Esquelético',items:[]},dental:{label:'Dental',items:[]},
+    periodontal:{label:'Periodontal',items:[]},biomecanico:{label:'Biomecánico',items:[]},
+    crecimiento:{label:'Crecimiento',items:[]},cooperacion:{label:'Cooperación',items:[]},
+    radiografico:{label:'Seguimiento radiográfico',items:[]},funcional:{label:'ATM / Funcional',items:[]}
+  };
+  if(last){
+    [['anb','ANB','°','esqueletico'],['wits','Wits','mm','esqueletico'],['overjet','Overjet','mm','dental'],['overbite','Overbite','mm','dental'],['boltonTotal','Bolton total','%','dental'],['boltonAnt','Bolton anterior','%','dental']].forEach(([k,label,unit,domain])=>{
+      if(last[k]!=null)dominios[domain].items.push({txt:`${label}: ${last[k]}${unit} · dato descriptivo sin clasificación normativa`,nivel:'gris'});
+    });
+    if(last.discSup!=null)dominios.dental.items.push({txt:`Discrepancia superior frente a Tanaka-Johnston: ${last.discSup} mm/cuadrante`,nivel:'gris'});
+    if(last.discInf!=null)dominios.dental.items.push({txt:`Discrepancia inferior frente a Tanaka-Johnston: ${last.discInf} mm/cuadrante`,nivel:'gris'});
+    if(last.moyers){dominios.dental.items.push({txt:`Moyers ${last.moyers.percentile}.º percentil (${last.moyers.sex==='F'?'femenino':'masculino'}): maxilar ${last.moyers.maxilla} · mandibular ${last.moyers.mandible} mm/cuadrante`,nivel:'gris'});}
+    ['impa','sngo','fma','inter'].forEach(k=>{
+      const v=last[k],nm=norms[k];if(v==null||!nm)return;
+      dominios.biomecanico.items.push({txt:`${nm.label}: ${v}${nm.unit} · referencia ${nm.mean}±${nm.sd} provisional, sin Z ni clasificación`,nivel:'gris'});
+    });
+  }
+  const perio=(p.clinicalRecords&&p.clinicalRecords.periodontal)||[];
+  const latestByTooth=new Map();
+  perio.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>latestByTooth.set(String(r.tooth),r));
+  if(latestByTooth.size){
+    let sites=0,bop=0,plaque=0,supp=0,withPD=0,withCAL=0,withRec=0;const pd=[],cal=[];
+    latestByTooth.forEach(r=>(r.sites||[]).forEach(x=>{
+      if(x.pd!=null||x.recession!=null||x.cal!=null||x.bop||x.plaque||x.suppuration)sites++;
+      if(x.pd!=null){withPD++;if(Number.isFinite(+x.pd))pd.push(+x.pd);}
+      if(x.cal!=null){withCAL++;if(Number.isFinite(+x.cal))cal.push(+x.cal);}
+      if(x.recession!=null)withRec++;
+      if(x.bop)bop++;if(x.plaque)plaque++;if(x.suppuration)supp++;
+    }));
+    dominios.periodontal.items.push({txt:`Último registro por diente: ${latestByTooth.size} dientes · ${sites} sitios con datos · ${withPD} con PD · ${withCAL} con CAL · ${withRec} con recesión`,nivel:'gris'});
+    if(pd.length)dominios.periodontal.items.push({txt:`PD registrada: ${Math.min(...pd)}–${Math.max(...pd)} mm; no se aplican umbrales automáticos`,nivel:'gris'});
+    if(cal.length)dominios.periodontal.items.push({txt:`CAL registrada: ${Math.min(...cal)}–${Math.max(...cal)} mm; correlacionar con recesión y diagnóstico periodontal`,nivel:'gris'});
+    if(bop)dominios.periodontal.items.push({txt:`BOP presente en ${bop} sitios; no se convierte automáticamente en alerta por sí solo`,nivel:'gris'});
+    if(plaque)dominios.periodontal.items.push({txt:`Placa registrada en ${plaque} sitios; revisar higiene y evolución`,nivel:'gris'});
+    if(supp)dominios.periodontal.items.push({txt:`Supuración registrada en ${supp} sitios: alerta para valoración clínica prioritaria`,nivel:'alerta'});
+  }else{
+    if(p.placa!=null)dominios.periodontal.items.push({txt:`Índice de placa heredado: ${p.placa}% (campo previo; sin umbral automático)`,nivel:'gris'});
+    if(p.sangrado!=null)dominios.periodontal.items.push({txt:`Sangrado heredado: ${p.sangrado}% (campo previo; interpretar en contexto)`,nivel:'gris'});
+    if(p.movilidad!=null&&p.movilidad!=='')dominios.periodontal.items.push({txt:`Movilidad heredada grado ${p.movilidad}; confirmar escala y diente`,nivel:'gris'});
+  }
+  const rootRecords=(p.clinicalRecords&&p.clinicalRecords.reabsorcion)||[],rootByTooth=new Map();
+  rootRecords.forEach(r=>{const d=r.data||{},tooth=String(d.tooth||r.tooth||'sin diente'),old=rootByTooth.get(tooth);if(!old||String(r.date||'')>String(old.date||''))rootByTooth.set(tooth,r);});
+  const rootLatest=[...rootByTooth.values()],confirmed=rootLatest.filter(r=>(r.data||{}).finding==='Reabsorción confirmada por evaluador'),suspected=rootLatest.filter(r=>(r.data||{}).finding==='Sospecha de reabsorción');
+  if(confirmed.length)dominios.radiografico.items.push({txt:`Reabsorción radicular confirmada por evaluador en ${confirmed.length} diente(s): ${confirmed.map(r=>(r.data||{}).tooth||r.tooth||'—').join(', ')}. Revisar imágenes, extensión y evolución`,nivel:'alerta'});
+  if(suspected.length)dominios.radiografico.items.push({txt:`Sospecha de reabsorción en ${suspected.length} diente(s); requiere correlación radiográfica y seguimiento`,nivel:'vigilar'});
+  const indeterminate=rootLatest.filter(r=>(r.data||{}).finding==='No concluyente');
+  if(indeterminate.length)dominios.radiografico.items.push({txt:`${indeterminate.length} registro(s) no concluyentes; documentar limitaciones y seguimiento`,nivel:'vigilar'});
+  if(p.cvm){const cvmInfo={'1':'Pre-pico lejano','2':'Pre-pico','3':'Pico inminente','4':'Post-pico','5':'Finalizado','6':'Finalizado'};dominios.crecimiento.items.push({txt:`CVM ${p.cvm}: ${cvmInfo[p.cvm]||''}; contexto de maduración, no puntuación de riesgo`,nivel:'gris'});}
+  if(p.higiene)dominios.cooperacion.items.push({txt:`Higiene registrada: ${p.higiene}; revisar evolución`,nivel:'gris'});
+  const adherence=(p.clinicalRecords&&p.clinicalRecords.adherencia)||[];
+  const lastAdherence=adherence.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  if(lastAdherence&&lastAdherence.data){
+    const d=lastAdherence.data;
+    if(d.reportedCompliance)dominios.cooperacion.items.push({txt:`Adherencia referida: ${d.reportedCompliance} (${lastAdherence.date||'sin fecha'})`,nivel:['Bajo','Parcial'].includes(d.reportedCompliance)?'vigilar':'gris'});
+    if(d.hygiene)dominios.cooperacion.items.push({txt:`Higiene en registro de adherencia: ${d.hygiene}`,nivel:'gris'});
+  }
+  const atm=(p.clinicalRecords&&p.clinicalRecords.atm)||[];
+  const lastATM=atm.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  if(lastATM&&lastATM.data){
+    const d=lastATM.data;
+    if(d.pain==='Sí'||d.preauricular==='Sí'||d.temporalHeadache==='Sí'||(d.locking&&d.locking!=='No'))dominios.funcional.items.push({txt:`Síntomas de ATM registrados (${lastATM.date||'sin fecha'}); revisar dolor, bloqueo y función`,nivel:'vigilar'});
+    if(d.click&&d.click!=='No'&&d.click!=='No evaluado')dominios.funcional.items.push({txt:`Chasquido ATM registrado: ${d.click}`,nivel:'gris'});
+  }
+  const colorDe=n=>['alerta','fuera'].includes(n)?'rojo':n==='vigilar'?'amarillo':(['sin_datos','gris'].includes(n)?'gris':'verde');
+  const priority={normal:0,gris:1,vigilar:2,fuera:3,alerta:4};
+  c.innerHTML='<div style="font-size:.78rem;color:#92400e;margin-bottom:.6rem">Los valores cefalométricos y de Bolton se muestran como datos descriptivos: las referencias de esta versión no están verificadas ni estratificadas y no generan puntuaciones Z o semáforos estadísticos. BOP, placa, PD y CAL se muestran sin umbrales automáticos. Las alertas rojas identifican supuración o reabsorción marcada como confirmada por el evaluador; no son diagnósticos ni sustituyen la valoración clínica. La ausencia de registros no significa ausencia de enfermedad.</div><div class="semaforo-grid">'+Object.keys(dominios).map(k=>{
+    const d=dominios[k],worst=d.items.length?d.items.reduce((a,it)=>(priority[it.nivel]||0)>(priority[a]||0)?it.nivel:a,'normal'):'sin_datos';
+    const color=colorDe(worst),label=worst==='alerta'?'ALERTA CLÍNICA':worst==='fuera'?'REVISIÓN CLÍNICA':worst==='vigilar'?'REVISIÓN CLÍNICA':worst==='gris'?'DATOS SIN CLASIFICAR':worst==='sin_datos'?'SIN DATOS':'DATOS REGISTRADOS';
+    return `<div class="semaforo-item ${color}"><h4>${d.label}<span class="nivel ${color}">${label}</span></h4>${d.items.length?`<ul>${d.items.map(it=>`<li>• ${esc(it.txt)}</li>`).join('')}</ul>`:'<ul><li>No evaluado / sin registros</li></ul>'}</div>`;
+  }).join('')+'</div>';
 }
 
 /* Guiada */
