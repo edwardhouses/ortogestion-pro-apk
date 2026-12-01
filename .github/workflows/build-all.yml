@@ -146,6 +146,7 @@ jobs:
           $package.build.files = $files
           $package.version = '2.3.0'
           $package | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 $packagePath
+          python native/windows/test_hardening.py "$root"
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
