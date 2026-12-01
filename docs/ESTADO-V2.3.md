@@ -20,8 +20,8 @@ Fecha de corte: 2026-12-01
 ## Validaciones observadas
 - Workflow `Validate OrtoGestión Pro v2.3 source`: completado en verde en varias revisiones de la rama.
 - APK v2.3 con overlay Drive/cámara y pruebas de puente seguro: compilación individual completada en verde en el run 46659956294; artefacto `OrtoGestion-Pro-2.3-debug-apk` (3,355,552 bytes).
-- Windows portable con las pruebas nativas adicionales: run 46659956469 en curso al momento de esta actualización.
-- Compilación conjunta con el overlay Android v2.3: run 46659957064 pendiente al momento de esta actualización.
+- Windows portable con las pruebas nativas adicionales: compilación individual completada en verde en el run 46659956469; artefacto `OrtoGestion-Pro-2.3-Windows-Portable` (93,982,456 bytes).
+- Compilación conjunta con el overlay Android v2.3: run 46659957064 en curso al momento de esta actualización.
 
 ## Pendiente antes de una versión candidata
 1. Confirmar en verde las últimas ejecuciones Android, Windows y compilación conjunta, incluida la aplicación de los scripts de hardening.
