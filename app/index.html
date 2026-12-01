@@ -2675,9 +2675,9 @@ function addPltItemRow(prodId,cant){
   const box=document.getElementById('plt-items');
   const row=document.createElement('div');
   row.style.cssText='display:flex;gap:.4rem;align-items:center';
-  const opts=(data.productos||[]).map(p=>`<option value="${p.id}" ${p.id===prodId?'selected':''}>${esc(p.nombre)}</option>`).join('');
+  const opts=(data.productos||[]).map(p=>`<option value="${esc(p.id)}" ${p.id===prodId?'selected':''}>${esc(p.nombre)}</option>`).join('');
   row.innerHTML=`<select class="plt-prod" style="flex:1;padding:.4rem;border-radius:8px;border:1px solid var(--border)">${opts||'<option value="">Sin productos</option>'}</select>
-    <input type="text" inputmode="decimal" class="plt-cant" step="0.01" min="0.01" value="${cant||1}" style="width:80px;padding:.4rem;border-radius:8px;border:1px solid var(--border)">
+    <input type="text" inputmode="decimal" class="plt-cant" step="0.01" min="0.01" value="${esc(cant||1)}" style="width:80px;padding:.4rem;border-radius:8px;border:1px solid var(--border)">
     <button type="button" class="btn btn-ghost btn-sm plt-del">×</button>`;
   row.querySelector('.plt-del').onclick=()=>row.remove();
   box.appendChild(row);
