@@ -103,12 +103,13 @@ jobs:
         working-directory: source/OrtoGestion-Pro-Windows-Portable
         run: npm install --no-save --package-lock=false playwright-core
 
-      - name: Launch and inspect the packaged Windows EXE
+      - name: Launch and inspect the packaged Windows application
         shell: pwsh
         env:
           NODE_PATH: ${{ github.workspace }}\source\OrtoGestion-Pro-Windows-Portable\node_modules
         run: |
-          $exe = (Resolve-Path 'source/OrtoGestion-Pro-Windows-Portable/dist/OrtoGestion-Pro-2.3-portable-x64.exe').Path
+          $exe = (Resolve-Path 'source/OrtoGestion-Pro-Windows-Portable/dist/win-unpacked/OrtoGestion-Pro.exe').Path
+          # Test the packaged Electron app directly, not the portable NSIS bootstrapper.
           node tests/windows-e2e.cjs "$exe"
 
       - name: Upload Windows E2E evidence
