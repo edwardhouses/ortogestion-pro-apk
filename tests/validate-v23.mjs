@@ -28,6 +28,13 @@ assert.match(html, /no contiene datos ni referencia cifrada/, 'image records wit
 const fallbackSave = html.slice(html.indexOf("async function saveData"), html.indexOf("async function save()"));
 assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("SafeStorage.setItem(STORAGE+'_image_index'"), 'fallback image index must update only after the main snapshot commits');
 assert.ok(fallbackSave.indexOf("SafeStorage.setItem(STORAGE,mainEnc)") < fallbackSave.indexOf("for(const ref of prior)"), 'obsolete encrypted images must not be deleted before the main snapshot commits');
+const loadStart = html.indexOf('async function loadData()');
+const loadEnd = html.indexOf('async function saveData(', loadStart);
+const loadFn = html.slice(loadStart, loadEnd);
+assert.ok(loadFn.includes("enc=SafeStorage.getItem(STORAGE);"), 'fallback storage must prefer the last committed main snapshot over staging');
+assert.ok(loadFn.includes('guardado temporal sin confirmar y falta el registro principal'), 'an orphaned staging snapshot must fail closed instead of being auto-restored');
+assert.ok(!loadFn.includes("SafeStorage.getItem(STORAGE+'_staging')||SafeStorage.getItem(STORAGE)"), 'uncommitted staging must never override an existing committed snapshot');
+
 const restoreStart = html.indexOf('async function aplicarRespaldoParsed(');
 const restoreEnd = html.indexOf('async function exportAudit(', restoreStart);
 const restoreFn = html.slice(restoreStart, restoreEnd);
