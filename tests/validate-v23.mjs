@@ -189,6 +189,7 @@ assert.match(html, /f\.obType\.value==='overbite'&&par\.ob>3/, 'PAR overbite mus
 assert.match(html, /bucal=par\.bucalAPD\+par\.bucalVD\+par\.bucalTD\+par\.bucalAPI\+par\.bucalVI\+par\.bucalTI/, 'PAR posterior score must sum all six side/plane components');
 assert.match(html, /Number\.isInteger\(value\)/, 'PAR scores must be integer categories within their validated ranges');
 assert.match(html, /scoreVersion:'UK-PAR-11-components-v3'/, 'PAR records must identify the full 11-component scoring version');
+assert.match(html, /function calcPAR\(par\)\{return \(par\.crowdSup\*1\)\+\(par\.crowdInf\*1\)\+\(par\.oj\*6\)\+\(par\.ob\*2\)\+\(par\.mid\*4\)\+\(par\.bucal\*1\);\}/, 'UK-PAR weighting must remain 1/1/6/2/4/1');
 assert.match(html, /name="ojType"/, 'PAR must distinguish positive overjet from anterior crossbite');
 assert.match(html, /name="obType"/, 'PAR must distinguish overbite from open bite');
 assert.match(html, /Selecciona la categoría horizontal y vertical/, 'PAR category alternatives must be explicitly selected rather than silently assumed');
