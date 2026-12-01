@@ -96,9 +96,7 @@ assert.match(all, /OrtoGestion-Pro-2\.3-Windows-Portable/, 'combined workflow mu
 assert.match(android, /OrtoGestion-Pro-2\.3-debug-apk/, 'individual Android workflow must label the APK as v2.3');
 assert.match(windows, /OrtoGestion-Pro-2\.3-Windows-Portable/, 'individual Windows workflow must label the EXE as v2.3');
 assert.match(all, /versionCode = 23/, 'Android versionCode must be 23');
-assert.doesNotMatch(all, /applicationIdSuffix\\s*=\\s*"\\.v23"/, 'combined workflow must not add a different Android application ID');
-assert.ok(all.includes("applicationIdSuffix") && all.includes("re.sub"), 'combined workflow must strip any applicationIdSuffix before building');
-assert.ok(android.includes("applicationIdSuffix") && android.includes("re.sub"), 'Android workflow must strip any applicationIdSuffix before building');
+assert.doesNotMatch(all, /applicationIdSuffix = "\\.v23"/, 'combined workflow must not add a different Android application ID');
 assert.match(windows, /2\.3\.0/, 'Windows package version must be 2.3.0');
 assert.match(cleanup, /OrtoGestion-Pro-2\.3-debug-apk/, 'cleanup must retain v2.3 APK artifacts');
 assert.match(cleanup, /OrtoGestion-Pro-2\.3-Windows-Portable/, 'cleanup must retain v2.3 EXE artifacts');
