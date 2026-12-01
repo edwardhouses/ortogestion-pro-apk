@@ -70,6 +70,7 @@ const cleanup = read('.github/workflows/cleanup-artifacts.yml');
 const androidHardening = read('native/android/harden_android.py');
 const androidHardeningTests = read('native/android/test_hardening.py');
 const windowsMain = read('native/windows/main.js');
+const windowsE2E = read('tests/windows-e2e.cjs');
 const windowsSecurity = read('native/windows/security.js');
 const windowsSecurityTests = read('native/windows/security.test.cjs');
 const windowsHardeningTests = read('native/windows/test_hardening.py');
@@ -99,6 +100,9 @@ assert.match(android, /cd source\/OrtoGestion-Pro-Android && gradle --no-daemon 
 assert.match(all, /cd source\/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest/, 'combined Android instrumentation must run from the wrapper Gradle project');
 assert.match(all, /reactivecircus\/android-emulator-runner@v2/, 'combined workflow must run emulator instrumentation');
 assert.match(windowsMain, /protocol\.handle/, 'Windows must use the restricted local protocol handler');
+assert.match(windowsE2E, /getFreePort/, 'Windows E2E must reserve an ephemeral CDP port instead of colliding with another process');
+assert.match(windowsE2E, /connectToCdp/, 'Windows E2E must retry CDP connection while Electron starts');
+assert.doesNotMatch(windowsE2E, /remote-debugging-port=9222/, 'Windows E2E must not use a shared fixed CDP port');
 assert.match(windowsMain, /nodeIntegration: false/, 'Windows must disable Node integration in the renderer');
 assert.match(windowsMain, /contextIsolation: true/, 'Windows must isolate renderer context');
 assert.match(windowsMain, /sandbox: true/, 'Windows renderer sandbox must remain enabled');
