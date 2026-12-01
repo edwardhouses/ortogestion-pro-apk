@@ -1652,7 +1652,7 @@ const NORMAS={
 const NORMAS_UNIVERSAL={overjet:{mean:2.5,sd:1.5,plane:'DENTAL',unit:'mm',label:'Overjet'},overbite:{mean:2,sd:1.5,plane:'DENTAL',unit:'mm',label:'Overbite'},wits:{mean:0,sd:2,plane:'OCLUSAL',unit:'mm',label:'Wits'}};
 // Ajustes por biotipo deliberadamente desactivados: no se aplican coeficientes sin validación y fuente primaria verificable.
 const AJUSTE_BIOTIPO={};
-function normsForSchool(s){return NORMAS[s]||NORMAS.steiner;}
+function normsForSchool(s){return NORMAS[s]||{};}
 function classifyZ(v,mean,sd,zUmbral){const z=(v-mean)/sd;const abs=Math.abs(z);if(abs<=1)return{nivel:'normal',z:+z.toFixed(2)};if(abs<=zUmbral)return{nivel:'vigilar',z:+z.toFixed(2)};return{nivel:'fuera',z:+z.toFixed(2)};}
 
 const MOYERS_INCISOR_SUMS=[19.5,20,20.5,21,21.5,22,22.5,23,23.5,24,24.5,25,25.5];
