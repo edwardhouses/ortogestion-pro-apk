@@ -3679,6 +3679,7 @@ window.__ortoNubeDesconectado = function () { window.__ortoNubeStatus = {configu
 var __ortoRevalUlt = 0, __ortoRevalArmado = false;
 async function ortoRevalidarLicenciaDiaria() {
   if (SafeStorage.getItem(KEY_SOFT_ACT)!==activacionToken()) return;
+  updateLicenseStatus();
   var ahora = Date.now();
   if (__ortoRevalUlt && (ahora - __ortoRevalUlt) < 6e4) return;
   __ortoRevalUlt = ahora;
