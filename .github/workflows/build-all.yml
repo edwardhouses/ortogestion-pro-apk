@@ -7,6 +7,7 @@ on:
     paths:
       - 'app/index.html'
       - 'tests/validate-v23.mjs'
+      - 'native/windows/**'
       - 'OrtoGestion-Pro-Android-v2.1-cloud-build(2).zip'
       - 'OrtoGestion-Pro-Windows-Portable.zip'
       - '.github/workflows/build-all.yml'
@@ -128,6 +129,20 @@ jobs:
           $b = (Get-FileHash "$root/www/index.html" -Algorithm SHA256).Hash
           if ($a -ne $b) { throw 'El HTML copiado no coincide con la fuente única.' }
           Write-Host "SHA256 HTML: $a"
+          Copy-Item -LiteralPath 'native/windows/main.js' -Destination "$root/main.js" -Force
+          Copy-Item -LiteralPath 'native/windows/security.js' -Destination "$root/security.js" -Force
+          New-Item -ItemType Directory -Force -Path "$root/tests" | Out-Null
+          Copy-Item -LiteralPath 'native/windows/security.test.cjs' -Destination "$root/tests/security.test.cjs" -Force
+          $packagePath = "$root/package.json"
+          $package = Get-Content -Raw $packagePath | ConvertFrom-Json
+          if (-not $package.scripts) { $package | Add-Member -NotePropertyName scripts -NotePropertyValue ([pscustomobject]@{}) }
+          $package.scripts.test = 'node tests/smoke.test.cjs && node tests/security.test.cjs'
+          if (-not $package.build) { $package | Add-Member -NotePropertyName build -NotePropertyValue ([pscustomobject]@{}) }
+          $files = @($package.build.files)
+          if ($files -notcontains 'security.js') { $files += 'security.js' }
+          $package.build.files = $files
+          $package.version = '2.3.0'
+          $package | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 $packagePath
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
