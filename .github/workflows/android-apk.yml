@@ -9,6 +9,7 @@ on:
       - 'app/index.html'
       - '.github/workflows/android-apk.yml'
       - 'tests/validate-v23.mjs'
+      - 'tests/moyers-v23.test.cjs'
       - 'native/android/**'
       - 'android-overlay/**'
       - 'tests/android-v23-static.sh'
