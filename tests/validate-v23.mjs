@@ -42,11 +42,12 @@ assert.match(html, /name="moyPercentil"/, 'Moyers must offer the validated 50th,
 assert.match(html, /moyersSex:f\.moySexo\.value,moyersPercentile:\+f\.moyPercentil\.value/, 'Moyers sex and percentile must be saved with the clinical measurement');
 assert.match(html, /Moyers probability tables as reproduced by Pavani Carrillo et al\. \(2017\)/, 'Moyers table source and limitations must be disclosed');
 assert.match(html, /Tanaka-Johnston \(estimación por cuadrante\)/, 'Tanaka-Johnston must be clearly labeled as a separate estimate');
-assert.match(calcFn,/moyersEstimate\(inc,moySex,'maxilla',moyPercentile\)/,'Moyers must calculate the maxillary prediction from the selected percentile');
-assert.match(calcFn,/moyersEstimate\(inc,moySex,'mandible',moyPercentile\)/,'Moyers must calculate the mandibular prediction from the selected percentile');
+
 const calcStart=html.indexOf('function calcOrto(');
 const calcEnd=html.indexOf('const RIESGO_LIMITES=',calcStart);
 const calcFn=html.slice(calcStart,calcEnd);
+assert.match(calcFn,/moyersEstimate\(inc,moySex,'maxilla',moyPercentile\)/,'Moyers must calculate the maxillary prediction from the selected percentile');
+assert.match(calcFn,/moyersEstimate\(inc,moySex,'mandible',moyPercentile\)/,'Moyers must calculate the mandibular prediction from the selected percentile');
 assert.ok(calcStart>=0&&calcEnd>calcStart,'clinical norm calculation must be extractable');
 assert.doesNotMatch(calcFn,/classifyZ\(/,'unverified normative references must not produce statistical classifications');
 assert.match(calcFn,/sin puntuación Z ni semáforo/,'unverified references must be displayed without Z-score traffic lights');
