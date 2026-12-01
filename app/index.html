@@ -2403,8 +2403,8 @@ async function guardarPaciente(f){
     if(!supportImage){showAppAlert('El ID de soporte no corresponde a una imagen de consentimiento adjunta a este paciente. Súbala primero a la galería con tipo «consent».');return;}
   }
   const evidenceFor=(k,old)=>{
-    if(old&&old.status==='registrado'&&!old.supportImageId&&!supportImage)return{...old,status:'pendiente_soporte',note:'El registro anterior no contiene un adjunto verificable del documento firmado.'};
     if(!payload[k])return old&&old.status!=='revocado'?{...old,status:'revocado',revokedAt:now,revokedBy:currentUser?.user||'desconocido'}:old||null;
+    if(old&&old.status==='registrado'&&!old.supportImageId&&!supportImage)return{...old,status:'pendiente_soporte',note:'El registro anterior no contiene un adjunto verificable del documento firmado.'};
     if(old&&old.status!=='revocado'&&old.signer===payload.consentSigner&&old.signerRelation===payload.consentRelation&&old.signedAt===payload.consentDate&&old.consentText===payload.consentText&&(old.supportImageId||'')===(payload.consentSupportId||''))return old;
     return {
       status:supportImage?'registrado':'pendiente_soporte',
