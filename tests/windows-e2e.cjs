@@ -1,0 +1,116 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { spawn, execFileSync } = require("node:child_process");
+
+const exe = process.argv[2];
+if (!exe) throw new Error("Uso: node tests/windows-e2e.cjs <ruta-al-exe>");
+
+const output = path.resolve("test-results/windows");
+const profile = await fs.mkdtemp(path.join(os.tmpdir(), "orto-e2e-profile-"));
+const logPath = path.join(output, "electron-process.log");
+await fs.mkdir(output, { recursive: true });
+const log = await fs.open(logPath, "w");
+let child;
+let browser;
+
+async function waitForCdp(timeoutMs = 60000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError;
+  while (Date.now() < deadline) {
+    if (child && child.exitCode !== null) {
+      throw new Error("El EXE terminó antes de abrir DevTools. Código: " + child.exitCode);
+    }
+    try {
+      const response = await fetch("http://127.0.0.1:9222/json/version");
+      if (response.ok) return await response.json();
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 750));
+  }
+  throw new Error("El EXE no abrió el puerto CDP 9222 en 60 s. " + String(lastError || ""));
+}
+
+try {
+  const { chromium } = require("playwright-core");
+  child = spawn(exe, [
+    "--remote-debugging-port=9222",
+    "--user-data-dir=" + profile,
+    "--no-first-run",
+    "--no-default-browser-check"
+  ], { windowsHide: false, stdio: ["ignore", "pipe", "pipe"] });
+
+  child.stdout.on("data", data => log.write(data));
+  child.stderr.on("data", data => log.write(data));
+
+  await waitForCdp();
+  browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+  const contexts = browser.contexts();
+  assert.ok(contexts.length > 0, "Electron no expuso ningún contexto Chromium");
+  const pages = contexts.flatMap(context => context.pages());
+  assert.ok(pages.length > 0, "La aplicación no abrió ninguna ventana");
+  const page = pages[0];
+
+  await page.waitForLoadState("domcontentloaded", { timeout: 30000 });
+  await page.waitForFunction(() => document.body && document.body.innerText.trim().length > 0, null, { timeout: 30000 });
+
+  const details = await page.evaluate(() => {
+    const controls = [...document.querySelectorAll(
+      "button, input, select, textarea, a[href], [role=button], [role=tab], [role=menuitem]"
+    )].map((el, index) => ({
+      index,
+      tag: el.tagName.toLowerCase(),
+      type: el.getAttribute("type") || "",
+      role: el.getAttribute("role") || "",
+      text: (el.innerText || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.value || "")
+        .trim().replace(/\s+/g, " ").slice(0, 120),
+      disabled: !!el.disabled,
+      visible: !!(el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
+    }));
+    let version = null;
+    try { version = typeof APP_VERSION !== "undefined" ? APP_VERSION : null; } catch {}
+    return {
+      title: document.title,
+      readyState: document.readyState,
+      version,
+      bodyText: document.body.innerText.slice(0, 12000),
+      controls,
+      url: location.href
+    };
+  });
+
+  await page.screenshot({ path: path.join(output, "windows-app-first-screen.png"), fullPage: true });
+  await fs.writeFile(path.join(output, "windows-dom-inventory.json"), JSON.stringify(details, null, 2), "utf8");
+
+  assert.match(details.title, /OrtoGestión|OrtoGestion/i, "El título de la ventana no identifica OrtoGestión");
+  assert.equal(details.readyState, "complete", "La página no terminó de cargar");
+  assert.ok(details.bodyText.trim().length > 20, "La interfaz está vacía");
+  assert.ok(details.controls.length >= 3, "No se detectaron suficientes controles interactivos");
+
+  if (details.version !== null) {
+    assert.equal(details.version, "2.3.0", "La versión cargada no es 2.3.0");
+  }
+
+  console.log("PASS: EXE portátil iniciado");
+  console.log("PASS: interfaz cargada: " + details.title);
+  console.log("INFO: controles detectados: " + details.controls.length);
+  console.log("INFO: URL: " + details.url);
+  console.log("INFO: versión expuesta: " + (details.version || "no expuesta como global"));
+  console.log("INFO: inventario DOM y captura guardados en test-results/windows/");
+} catch (error) {
+  await fs.writeFile(path.join(output, "windows-e2e-error.txt"), String(error && error.stack || error), "utf8");
+  throw error;
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  if (child && child.exitCode === null) {
+    try {
+      execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    } catch {}
+  }
+  await log.close().catch(() => {});
+  await fs.rm(profile, { recursive: true, force: true }).catch(() => {});
+}
