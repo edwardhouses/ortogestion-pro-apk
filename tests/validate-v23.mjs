@@ -29,6 +29,14 @@ vm.runInContext(html.slice(cryptoStart, cryptoEnd), cryptoContext, { timeout: 50
 const cryptoResult = await vm.runInContext(`(async()=>{const password='Correct-Horse-Battery-2026';const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));const dek=crypto.getRandomValues(new Uint8Array(32));const auth=await createPasswordAuth(password,salt,dek);const legacyRoot=await pbkdf2(password,salt,600000);if(auth.hash===b64uFromBytes(legacyRoot))throw new Error('stored verifier equals PBKDF2 root');const user={salt,...auth};const good=await verifyAndUnwrapPasswordAuth(user,password);if(!good||good.legacy||b64uFromBytes(good.dekRaw)!==b64uFromBytes(dek))throw new Error('valid password did not recover original DEK');const bad=await verifyAndUnwrapPasswordAuth(user,'wrong-password');if(bad!==null)throw new Error('wrong password was accepted');return 'HKDF verifier separation, DEK round-trip, and wrong-password rejection passed';})()`, cryptoContext, { timeout: 30000 });
 assert.match(cryptoResult, /passed/, 'runtime password crypto regression must pass');
 
+
+assert.match(html, /LICENCIA_GRACIA_MS=7\*24\*60\*60\*1000/, 'online license revalidation must have a bounded seven-day grace period');
+assert.match(html, /modo:'gracia'/, 'license status must disclose the bounded grace period');
+assert.match(html, /elapsed>LICENCIA_REVALIDACION_MS\?\{ok:true,modo:'gracia'/, 'online license writes must stop after the revalidation grace expires');
+assert.match(html, /if \(SafeStorage\.getItem\(KEY_SOFT_ACT\)!==activacionToken\(\)\) return;/, 'stale licenses must still be eligible for online revalidation');
+assert.doesNotMatch(html, /res\.status===404\)return\{ok:false,motivo:'no_encontrada'\}/, 'an HTTP 404 endpoint failure must not be treated as definitive license revocation');
+assert.match(html, /if\(!SafeStorage\.setItem\(KEY_LIC_TOKEN_OFF,token\)\|\|!guardarLicV2\(rec\)/, 'offline license activation must fail closed if storage fails');
+
 assert.doesNotMatch(html, /async function migrateV5IfNeeded/, 'legacy auto-migration must not be present');
 assert.match(html, /blob\.schema!==SCHEMA_VERSION/, 'login must reject a mismatched schema explicitly');
 assert.match(html, /parsed\.schema!==SCHEMA_VERSION/, 'backup restore must reject a mismatched schema before writing');
