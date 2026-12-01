@@ -20,6 +20,8 @@ assert.match(html, /No se pudo leer el almacenamiento local/, 'storage read fail
 assert.match(html, /No se pudo leer el almacenamiento seguro/, 'native secure-storage read failures must be surfaced');
 assert.match(html, /El registro de usuarios está dañado; se bloquea el acceso/, 'corrupt user records must fail closed instead of appearing as an empty account list');
 assert.match(html, /No se pudo leer el almacenamiento de autenticación/, 'login must stop safely when authentication storage cannot be read');
+assert.match(html, /reject\(r\.error\|\|new Error\('No se pudo abrir IndexedDB/, 'IndexedDB open failures must reject instead of silently switching to a potentially stale local store');
+assert.match(html, /La apertura de IndexedDB está bloqueada/, 'blocked IndexedDB must surface a recoverable error instead of falling back silently');
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
