@@ -12,6 +12,7 @@ on:
       - 'native/android/**'
       - 'android-overlay/**'
       - 'tests/android-v23-static.sh'
+      - 'android-overlay/app/src/androidTest/**'
 
 permissions:
   contents: read
@@ -44,6 +45,8 @@ jobs:
           cp android-overlay/app/src/main/java/com/ortogestion/pro/OrtoNubeBridge.kt "$ROOT/app/src/main/java/com/ortogestion/pro/OrtoNubeBridge.kt"
           cp android-overlay/app/src/main/AndroidManifest.xml "$ROOT/app/src/main/AndroidManifest.xml"
           cp android-overlay/app/build.gradle.kts "$ROOT/app/build.gradle.kts"
+          mkdir -p "$ROOT/app/src/androidTest"
+          cp -R android-overlay/app/src/androidTest/. "$ROOT/app/src/androidTest/"
           test -f "$ROOT/settings.gradle.kts"
           test -f "$ROOT/app/build.gradle.kts"
           mkdir -p "$ROOT/app/src/main/assets/www"
@@ -94,6 +97,16 @@ jobs:
       - name: Build debug APK
         working-directory: source/OrtoGestion-Pro-Android
         run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Run APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
