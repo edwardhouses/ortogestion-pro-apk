@@ -35,9 +35,15 @@ assert.match(html, /parsed\.schema!==SCHEMA_VERSION/, 'backup restore must rejec
 assert.match(html, /no están estratificadas de forma validada por edad, sexo, biotipo ni población/, 'clinical results must disclose unstratified reference norms');
 assert.match(html, /NO ajustan automáticamente los valores de referencia/, 'age and CVM must not imply unsupported norm adjustment');
 assert.match(html, /no constituyen diagnóstico ni indicación terapéutica/, 'clinical calculations must retain non-diagnostic disclaimer');
-assert.doesNotMatch(html, /MOYERS_TABLE|moyersPredict|name="moyPct"/, 'unverified Moyers table and percentile selector must be removed from clinical calculations');
+assert.match(html, /const MOYERS_TABLES=/, 'verified sex- and arch-specific Moyers probability tables must be present');
+assert.match(html, /function moyersEstimate\(/, 'Moyers must use a bounded table lookup with interpolation');
+assert.match(html, /name="moySexo"/, 'Moyers must require an explicit sex reference when not present in patient data');
+assert.match(html, /name="moyPercentil"/, 'Moyers must offer the validated 50th, 75th and 95th percentiles');
+assert.match(html, /moyersSex:f\.moySexo\.value,moyersPercentile:\+f\.moyPercentil\.value/, 'Moyers sex and percentile must be saved with the clinical measurement');
+assert.match(html, /Moyers probability tables as reproduced by Pavani Carrillo et al\. \(2017\)/, 'Moyers table source and limitations must be disclosed');
 assert.match(html, /Tanaka-Johnston \(estimación por cuadrante; no estratificada por sexo\)/, 'Tanaka-Johnston must be clearly labeled as an unstratified estimate');
-assert.match(html, /Moyers no se calcula hasta validar la tabla con su fuente primaria/, 'Moyers must remain disabled until primary-source validation');
+assert.match(calcFn,/moyersEstimate\(inc,moySex,'maxilla',moyPercentile\)/,'Moyers must calculate the maxillary prediction from the selected percentile');
+assert.match(calcFn,/moyersEstimate\(inc,moySex,'mandible',moyPercentile\)/,'Moyers must calculate the mandibular prediction from the selected percentile');
 const calcStart=html.indexOf('function calcOrto(');
 const calcEnd=html.indexOf('const RIESGO_LIMITES=',calcStart);
 const calcFn=html.slice(calcStart,calcEnd);
