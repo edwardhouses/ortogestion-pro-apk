@@ -169,6 +169,10 @@ assert.match(androidNubeBridge, /fun handleMessage/, 'Drive bridge must validate
 assert.match(androidOverlayMain, /WebViewCompat\.addWebMessageListener/, 'Android must register the Drive bridge with WebMessageListener');
 assert.match(androidOverlayMain, /"OrtoNubeNative"/, 'Android native bridge name must match the HTML postMessage shim');
 assert.doesNotMatch(androidOverlayMain, /addJavascriptInterface\(nubeBridge/, 'Drive must not be exposed through addJavascriptInterface');
+assert.match(androidOverlayMain, /"AndroidFileBridge"/, 'Android export bridge must be registered');
+assert.match(androidOverlayMain, /handleBridgeMessage\(message\.data \?: "", sourceOrigin, isMainFrame\)/, 'Android export bridge must validate WebMessage origin and main frame');
+assert.doesNotMatch(androidOverlayMain, /addJavascriptInterface|@JavascriptInterface/, 'Android native bridge surface must not use JavaScriptInterface');
+assert.match(androidOverlayMain, /removeWebMessageListener\(webView, "OrtoNubeNative"\)/, 'Android Drive listener must be removed when the WebView is destroyed');
 assert.match(androidNubeBridge, /sourceOrigin\.scheme != "https"/, 'Drive bridge must reject non-HTTPS origins');
 assert.match(androidNubeBridge, /sourceOrigin\.host != "appassets\.androidplatform\.net"/, 'Drive bridge must accept only the packaged app origin');
 assert.match(androidNubeBridge, /!isMainFrame/, 'Drive bridge must reject subframe messages');
