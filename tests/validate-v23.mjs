@@ -83,5 +83,7 @@ assert.match(all, /applicationIdSuffix = ".v23"/, 'Android debug package must be
 assert.match(windows, /2\.3\.0/, 'Windows package version must be 2.3.0');
 assert.match(cleanup, /OrtoGestion-Pro-2\.3-debug-apk/, 'cleanup must retain v2.3 APK artifacts');
 assert.match(cleanup, /OrtoGestion-Pro-2\.3-Windows-Portable/, 'cleanup must retain v2.3 EXE artifacts');
+assert.doesNotMatch(all + android + windows, /actions\/setup-node@v4/, 'build workflows must not use deprecated Node 20 setup-node');
+assert.match(all + android + windows, /actions\/setup-node@v7/, 'build workflows must use the Node 24 compatible setup-node action');
 assert.match(cleanup, /schedule:/, 'scheduled artifact cleanup must remain');
 console.log(`OrtoGestión Pro v2.3 static checks passed; ${parsedScripts} inline script block(s) syntax-checked.`);
