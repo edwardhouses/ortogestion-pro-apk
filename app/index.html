@@ -1235,6 +1235,14 @@ function b64uToText(s){const bytes=b64uToBytes(s);try{return new TextDecoder('ut
 async function sha256Hex(text){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(buf)).map(b=>('0'+b.toString(16)).slice(-2)).join('');}
 async function pbkdf2(password,saltB64,iterations=200000){const salt=b64uToBytes(saltB64);const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits','deriveKey']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations,hash:'SHA-256'},key,256);return b64uFromBytes(bits);}
 async function aesGcmKeyFromPassword(password,saltB64){const salt=b64uToBytes(saltB64);const baseKey=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},baseKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+// Autenticación v2: el verificador y la clave que envuelve la DEK se derivan con contextos HKDF distintos.
+// El hash almacenado nunca es la clave AES ni permite derivarla sin conocer la contraseña.
+const PASSWORD_KDF_VERSION=2, PASSWORD_KDF_ITERATIONS=600000;
+async function derivePasswordRoot(password,saltB64,iterations=PASSWORD_KDF_ITERATIONS){const salt=b64uToBytes(saltB64);const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations,hash:'SHA-256'},base,256));}
+async function derivePasswordVerifier(root,saltB64){const key=await crypto.subtle.importKey('raw',root,'HKDF',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt:b64uToBytes(saltB64),info:new TextEncoder().encode('OrtoGestionPro/auth-verifier/v2')},key,256);return b64uFromBytes(new Uint8Array(bits));}
+async function derivePasswordWrapKey(root,saltB64){const key=await crypto.subtle.importKey('raw',root,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:b64uToBytes(saltB64),info:new TextEncoder().encode('OrtoGestionPro/dek-wrap/v2')},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function createPasswordAuth(password,saltB64,dekRaw){const root=await derivePasswordRoot(password,saltB64);const hash=await derivePasswordVerifier(root,saltB64);const wrapKey=await derivePasswordWrapKey(root,saltB64);return{hash,dekWrap:await aesEncrypt(wrapKey,b64uFromBytes(dekRaw)),kdfVersion:PASSWORD_KDF_VERSION,kdfIterations:PASSWORD_KDF_ITERATIONS};}
+async function verifyAndUnwrapPasswordAuth(user,password){if(user&&user.kdfVersion===PASSWORD_KDF_VERSION){const iterations=Number(user.kdfIterations);if(!Number.isInteger(iterations)||iterations<PASSWORD_KDF_ITERATIONS||iterations>2000000)throw new Error('Parámetros KDF de usuario no válidos');const root=await derivePasswordRoot(password,user.salt,iterations);const hash=await derivePasswordVerifier(root,user.salt);if(hash!==user.hash)return null;const wrapKey=await derivePasswordWrapKey(root,user.salt);return{dekRaw:b64uToBytes(await aesDecrypt(wrapKey,user.dekWrap)),legacy:false};}const legacyHash=await pbkdf2(password,user.salt,Number(user.kdfIterations)||200000);if(legacyHash!==user.hash)return null;return{dekRaw:await unwrapDEKWithPasswordLegacy(user.dekWrap,password,user.salt),legacy:true};}
 async function aesEncrypt(key,plaintext){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(plaintext));return b64uFromBytes(iv)+'.'+b64uFromBytes(new Uint8Array(ct));}
 async function aesDecrypt(key,ciphertext){const [ivB64,ctB64]=String(ciphertext).split('.');if(!ivB64||!ctB64)throw new Error('formato inválido');const iv=b64uToBytes(ivB64),ct=b64uToBytes(ctB64);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);return new TextDecoder().decode(pt);}
 function bytesToB64(bytes){let bin='';const a=new Uint8Array(bytes);for(let i=0;i<a.length;i+=0x8000)bin+=String.fromCharCode(...a.subarray(i,i+0x8000));return btoa(bin);}
@@ -1263,8 +1271,9 @@ function findUser(user){const u=String(user||'').toLowerCase();return loadUsers(
 async function importAesRaw(bytes){return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt']);}
 async function exportAesRaw(key){return new Uint8Array(await crypto.subtle.exportKey('raw',key));}
 async function generateDEK(){return crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);}
-async function wrapDEKWithPassword(dekRaw,password,saltB64){const k=await aesGcmKeyFromPassword(password,saltB64);return aesEncrypt(k,b64uFromBytes(dekRaw));}
-async function unwrapDEKWithPassword(wrapped,password,saltB64){const k=await aesGcmKeyFromPassword(password,saltB64);const plain=await aesDecrypt(k,wrapped);return b64uToBytes(plain);}
+async function wrapDEKWithPassword(dekRaw,password,saltB64){const root=await derivePasswordRoot(password,saltB64);const k=await derivePasswordWrapKey(root,saltB64);return aesEncrypt(k,b64uFromBytes(dekRaw));}
+async function unwrapDEKWithPassword(wrapped,password,saltB64){const root=await derivePasswordRoot(password,saltB64);const k=await derivePasswordWrapKey(root,saltB64);const plain=await aesDecrypt(k,wrapped);return b64uToBytes(plain);}
+async function unwrapDEKWithPasswordLegacy(wrapped,password,saltB64){const k=await aesGcmKeyFromPassword(password,saltB64);const plain=await aesDecrypt(k,wrapped);return b64uToBytes(plain);}
 async function wrapDEKWithCode(dekRaw,codigo){const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));const k=await aesGcmKeyFromPassword('rec:'+normalizarCodigoPapel(codigo),salt);const wrapped=await aesEncrypt(k,b64uFromBytes(dekRaw));return{salt,wrapped};}
 async function unwrapDEKWithCode(pack,codigo){const k=await aesGcmKeyFromPassword('rec:'+normalizarCodigoPapel(codigo),pack.salt);const plain=await aesDecrypt(k,pack.wrapped);return b64uToBytes(plain);}
 
@@ -1275,11 +1284,10 @@ async function setupAccount(user,pass,pass2,role){
   if(pass!==pass2){err.textContent='Las contraseñas no coinciden.';return;}
   if(loadUsers().length){err.textContent='Ya hay usuarios. Inicia sesión.';return;}
   const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));
-  const hash=await pbkdf2(pass,salt);
   const dek=await generateDEK();
   const dekRaw=await exportAesRaw(dek);
-  const dekWrap=await wrapDEKWithPassword(dekRaw,pass,salt);
-  const u={user:user.trim(),nombre:user.trim(),role:role||'ortodoncista',salt,hash,dekWrap,created:Date.now()};
+  const passwordAuth=await createPasswordAuth(pass,salt,dekRaw);
+  const u={user:user.trim(),nombre:user.trim(),role:role||'ortodoncista',salt,...passwordAuth,created:Date.now()};
   if(!saveUsers([u])){err.textContent='No se pudo guardar el usuario. Comprueba el almacenamiento disponible.';return;}
   try{saveAuthBlob({schema:SCHEMA_VERSION,created:Date.now()});}catch(e){SafeStorage.removeItem(USERS_KEY);err.textContent=e.message;return;}
   cryptoKey=dek;rawDEK=dekRaw;
@@ -1305,14 +1313,23 @@ async function loginAccount(user,pass){
   }
   const u=users.find(x=>String(x.user).toLowerCase()===String(user).toLowerCase());
   if(!u){err.textContent='Usuario o contraseña incorrectos.';return;}
-  const hash=await pbkdf2(pass,u.salt);
-  if(hash!==u.hash){err.textContent='Usuario o contraseña incorrectos.';return;}
+  let dekRaw;
   try{
-    const dekRaw=await unwrapDEKWithPassword(u.dekWrap,pass,u.salt);
+    const verified=await verifyAndUnwrapPasswordAuth(u,pass);
+    if(!verified){err.textContent='Usuario o contraseña incorrectos.';return;}
+    dekRaw=verified.dekRaw;
+    if(verified.legacy){
+      // Migración transparente tras autenticar y recuperar la DEK con el formato anterior.
+      const previous={salt:u.salt,hash:u.hash,dekWrap:u.dekWrap,kdfVersion:u.kdfVersion,kdfIterations:u.kdfIterations};
+      const newSalt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));
+      const upgraded=await createPasswordAuth(pass,newSalt,dekRaw);
+      Object.assign(u,{salt:newSalt,...upgraded});
+      if(!saveUsers(users)){Object.assign(u,previous);err.textContent='No se pudo actualizar de forma segura el verificador de contraseña. No se inició sesión; vuelve a intentarlo cuando el almacenamiento esté disponible.';return;}
+    }
     cryptoKey=await importAesRaw(dekRaw);
     rawDEK=dekRaw;
   }catch(e){
-    err.textContent='No se pudo desbloquear los datos.';
+    err.textContent='No se pudo verificar la contraseña o desbloquear los datos: '+(e&&e.message?e.message:'error criptográfico');
     return;
   }
   currentUser={user:u.user,role:u.role,nombre:u.nombre||u.user};
@@ -1484,11 +1501,10 @@ async function aplicarReseteoClave(){
       users=[u];
     }
     const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));
-    u.salt=salt;
-    u.hash=await pbkdf2(p1,salt);
-    u.dekWrap=await wrapDEKWithPassword(rawDEK,p1,salt);
+    const passwordAuth=await createPasswordAuth(p1,salt,rawDEK);
+    Object.assign(u,{salt,...passwordAuth});
     if(!saveUsers(users)){showAppAlert('No se pudo guardar.');return;}
-    saveAuthBlob({schema:'orto_v2',created:Date.now(),lastReset:new Date().toISOString()});
+    saveAuthBlob({schema:SCHEMA_VERSION,created:Date.now(),lastReset:new Date().toISOString()});
     if(_recMetodo==='C'&&_recNonce)marcarNonceCodigoUsado(_recNonce);
     if(_recMetodo==='B')SafeStorage.removeItem(KEY_CODIGO_RECUPERACION);
     cerrarModalRecuperarClave();
@@ -1551,16 +1567,15 @@ async function guardarUsuarioUI(){
       if(p1.length<8){showAppAlert('Contraseña mínimo 8.');return;}
       if(p1!==p2){showAppAlert('No coinciden.');return;}
       const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));
-      u.salt=salt;u.hash=await pbkdf2(p1,salt);u.dekWrap=await wrapDEKWithPassword(rawDEK,p1,salt);
+      const passwordAuth=await createPasswordAuth(p1,salt,rawDEK);Object.assign(u,{salt,...passwordAuth});
     }
   }else{
     if(users.some(x=>x.user.toLowerCase()===user.toLowerCase())){showAppAlert('Ya existe ese usuario.');return;}
     if(p1.length<8){showAppAlert('Contraseña mínimo 8.');return;}
     if(p1!==p2){showAppAlert('No coinciden.');return;}
     const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));
-    const hash=await pbkdf2(p1,salt);
-    const dekWrap=await wrapDEKWithPassword(rawDEK,p1,salt);
-    users.push({user,nombre,role,salt,hash,dekWrap,created:Date.now()});
+    const passwordAuth=await createPasswordAuth(p1,salt,rawDEK);
+    users.push({user,nombre,role,salt,...passwordAuth,created:Date.now()});
   }
   const previousUsers=loadUsers().map(u=>({...u}));
   if(!saveUsers(users)){showAppAlert('No se pudo guardar.');return;}
