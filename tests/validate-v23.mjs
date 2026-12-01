@@ -64,8 +64,10 @@ assert.match(html, /name="consentRelation"/, 'consent evidence must capture sign
 assert.match(html, /name="consentDate"/, 'consent evidence must capture signature date');
 assert.match(html, /name="consentText"/, 'consent evidence must retain the exact consent text applied');
 assert.match(html, /name="consentSupportId"/, 'consent evidence must link to the signed document image');
-assert.match(html, /Adjunto vinculado \(revisión manual\)/, 'patient summary must disclose that an attached consent image still requires manual verification');
-assert.match(html, /status:supportImage\?'adjunto_vinculado':'pendiente_soporte'/, 'consent must distinguish an attached image from a manually verified legal document');
+assert.match(html, /name="consentReviewed"/, 'consent evidence must require an explicit operator review acknowledgement');
+assert.match(html, /reviewedBy:currentUser/, 'consent evidence must audit who visually reviewed the attachment');
+assert.match(html, /Revisado visualmente por operador/, 'patient summary must distinguish an operator-reviewed consent attachment');
+assert.match(html, /status:supportImage\?\(payload\.consentReviewed\?'revisado_por_operador':'adjunto_vinculado'\):'pendiente_soporte'/, 'consent must distinguish an attached image from operator-reviewed evidence');
 assert.match(html, /img\.tipo==='consent'/, 'consent support references must resolve to a consent-type patient image');
 assert.match(html, /\['foto','rx','modelo','consent'\]/, 'patient gallery must support encrypted signed-consent images');
 assert.match(html, /auditCache=beforeAudit/, 'patient edits/creation must roll back the audit cache when persistence fails');
