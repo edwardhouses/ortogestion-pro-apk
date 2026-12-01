@@ -86,7 +86,7 @@ assert.match(html, /ANB inconsistente/, 'SNA minus SNB must be checked against e
 assert.match(html, /boltonSumsIncoherent/, 'anterior Bolton sums must be checked against total arch sums');
 assert.match(html, /ANB debe ser igual a SNA − SNB/, 'inconsistent ANB must block measurement persistence');
 assert.match(html, /suma anterior Σ6 no puede ser igual o mayor que Σ12/, 'impossible Bolton sums must block measurement persistence');
-assert.match(html, /difere más de 2° de 180°[\\s\\S]*?quieres guardar esta medición con la advertencia/, 'Tweed inconsistency must require explicit confirmation before saving');
+assert.match(html, /difiere más de 2° de 180°[\\s\\S]*?quieres guardar esta medición con la advertencia/, 'Tweed inconsistency must require explicit confirmation before saving');
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
