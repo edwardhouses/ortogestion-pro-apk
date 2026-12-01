@@ -46,10 +46,13 @@ jobs:
           import re
           p = Path('source/OrtoGestion-Pro-Android/app/build.gradle.kts')
           s = p.read_text(encoding='utf-8')
-          s, n1 = re.subn(r'versionCode\\s*=\\s*\\d+', 'versionCode = 23', s, count=1)
-          s, n2 = re.subn(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "2.3.0"', s, count=1)
+          s, n1 = re.subn(r'versionCode\s*=\s*\d+', 'versionCode = 23', s, count=1)
+          s, n2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "2.3.0"', s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit('No se pudo alinear versionCode/versionName Android a v2.3')
+          if 'debug {' not in s:
+              raise SystemExit('No se encontró buildTypes.debug para separar la APK de v2.3')
+          s = s.replace('debug {', 'debug {\n            applicationIdSuffix = ".v23"', 1)
           p.write_text(s, encoding='utf-8')
           PY
 
