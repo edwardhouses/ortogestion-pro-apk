@@ -96,7 +96,7 @@ assert.match(html, /no es un valor tabulado directamente/);
 // Integration test: the clinical calculator must persist the selected side and
 // calculate discrepancies against one quadrant's available space.
 const calcStart = html.indexOf('function calcOrto(');
-const calcEnd = html.indexOf('\nfunction ', calcStart + 10);
+const calcEnd = html.indexOf('/* Thresholds de cribado no validados retirados', calcStart);
 assert.ok(calcStart >= 0 && calcEnd > calcStart, 'calcOrto integration function must exist');
 const integrationContext = vm.createContext({
   Number, Math, Date,
@@ -106,10 +106,14 @@ const integrationContext = vm.createContext({
   normsForSchool: () => ({}),
   ageOnDate: () => null
 });
+const deriveStart=html.indexOf('const FDI_MOYERS_INCISORS=');
+const deriveEnd=html.indexOf('function calcOrto(',deriveStart);
+assert.ok(deriveStart>=0&&deriveEnd>deriveStart,'FDI dental derivation helper must exist');
 vm.runInContext(
   html.slice(helperStart, helperEnd) + '\n' +
+  html.slice(deriveStart, deriveEnd) + '\n' +
   html.slice(calcStart, calcEnd) +
-  '\nglobalThis.__calcOrto=calcOrto;',
+  '\nglobalThis.__calcOrto=calcOrto;globalThis.__deriveDental=deriveDentalMeasurementSums;',
   integrationContext
 );
 const form = {
@@ -118,6 +122,30 @@ const form = {
   denticion:{value:'mixta'}, fecha:{value:'2026-12-01'},
   escuela:{value:''}, biotipo:{value:''}
 };
+
+const toothValues = new Map([
+  [16,10],[15,7],[14,7],[13,7.5],[12,5.5],[11,5.5],[21,5.5],[22,5.5],[23,7.5],[24,7],[25,7],[26,10],
+  [46,10],[45,7],[44,7],[43,7],[42,5.4],[41,5.4],[31,5.3],[32,5.4],[33,7],[34,7],[35,7],[36,10]
+]);
+const dentalPatient={odontograma:{},clinicalRecords:{dental:[...toothValues].map(([tooth,mesiodistal])=>({id:'d'+tooth,tooth:String(tooth),date:'2026-11-01',data:{status:'Erupcionado',mesiodistal}}))}};
+const derivedSums=integrationContext.__deriveDental(dentalPatient);
+assert.equal(derivedSums.incisorSum.sum,21.5);
+assert.equal(derivedSums.boltonUpper12.sum,85);
+assert.equal(derivedSums.boltonLower12.sum,83.5);
+assert.equal(derivedSums.boltonUpper6.sum,37);
+assert.equal(derivedSums.boltonLower6.sum,35.5);
+assert.equal(derivedSums.boltonUpper12.ok,true);
+const missingPatient={...dentalPatient,clinicalRecords:{dental:dentalPatient.clinicalRecords.dental.filter(x=>x.tooth!=='16')}};
+const missingSums=integrationContext.__deriveDental(missingPatient);
+assert.equal(missingSums.boltonUpper12.ok,false);
+assert.ok(missingSums.boltonUpper12.missing.includes(16));
+const extractedPatient={...dentalPatient,odontograma:{'16':'extraido'}};
+assert.ok(integrationContext.__deriveDental(extractedPatient).boltonUpper12.missing.includes(16));
+const partialPatient={...dentalPatient,clinicalRecords:{dental:dentalPatient.clinicalRecords.dental.map(x=>x.tooth==='16'?{...x,data:{...x.data,status:'Parcialmente erupcionado'}}:x)}};
+assert.ok(integrationContext.__deriveDental(partialPatient).boltonUpper12.missing.includes(16));
+const commaPatient={...dentalPatient,clinicalRecords:{dental:dentalPatient.clinicalRecords.dental.map(x=>x.tooth==='31'?{...x,data:{...x.data,mesiodistal:'5,3'}}:x)}};
+assert.equal(integrationContext.__deriveDental(commaPatient).incisorSum.sum,21.5);
+
 const integrated = integrationContext.__calcOrto(form,{sexo:'F',denticion:'mixta'}).calc;
 assert.equal(integrated.moyers.maxilla,20.9);
 assert.equal(integrated.moyers.mandible,20.6);
@@ -133,6 +161,12 @@ assert.equal(permanent.moyers,undefined, 'Moyers mixed-dentition prediction must
 
 
 // The patient measurement history must visibly retain Moyers results.
+const clinicalNumberStart=html.indexOf('function validateClinicalNumber(');
+const clinicalNumberEnd=html.indexOf('\nasync function saveClinicalRecord',clinicalNumberStart);
+assert.ok(clinicalNumberStart>=0&&clinicalNumberEnd>clinicalNumberStart,'clinical numeric validator must exist');
+vm.runInContext(html.slice(clinicalNumberStart,clinicalNumberEnd)+'\nglobalThis.__validateClinicalNumber=validateClinicalNumber;',integrationContext);
+assert.equal(integrationContext.__validateClinicalNumber('5,4',0,20,'test'),5.4,'per-tooth and periodontal measurements must accept decimal comma input');
+
 const renderStart = html.indexOf('function renderMeds(');
 const renderEnd = html.indexOf('\nfunction ', renderStart + 10);
 assert.ok(renderStart >= 0 && renderEnd > renderStart, 'renderMeds must exist');
