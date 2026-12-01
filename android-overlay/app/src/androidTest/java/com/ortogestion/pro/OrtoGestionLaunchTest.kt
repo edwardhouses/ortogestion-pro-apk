@@ -62,6 +62,33 @@ class OrtoGestionLaunchTest {
     }
 
     @Test
+    fun driveBridgeIsAvailableThroughOriginScopedWebMessageListener() {
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            val result = AtomicReference<String>()
+            val latch = CountDownLatch(1)
+            scenario.onActivity { activity ->
+                val webView = webViewOf(activity)
+                webView.postDelayed({
+                    webView.evaluateJavascript(
+                        """JSON.stringify({nativePost:typeof window.OrtoNubeNative?.postMessage,driveMethod:typeof window.OrtoNube?.estadoNube,available:ogHayPuenteNube()})"""
+                    ) {
+                        result.set(it ?: "")
+                        latch.countDown()
+                    }
+                }, 1500)
+            }
+            assertTrue("Drive bridge probe timed out", latch.await(25, TimeUnit.SECONDS))
+            val json = result.get() ?: ""
+            assertTrue("Origin-scoped native postMessage is unavailable: $json", json.contains("\\\"nativePost\\\":\\\"function\\\""))
+            assertTrue("HTML Drive facade did not attach to native listener: $json", json.contains("\\\"driveMethod\\\":\\\"function\\\""))
+            assertTrue("APK did not report Drive bridge availability: $json", json.contains("\\\"available\\\":true"))
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
     fun clinicalCalculatorsReturnExpectedResults() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
