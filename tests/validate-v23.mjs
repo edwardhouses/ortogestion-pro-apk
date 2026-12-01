@@ -16,6 +16,10 @@ assert.match(html, /parsed\.schema!==SCHEMA_VERSION/, 'backup restore must rejec
 assert.match(html, /no están estratificadas de forma validada por edad, sexo, biotipo ni población/, 'clinical results must disclose unstratified reference norms');
 assert.match(html, /NO ajustan automáticamente los valores de referencia/, 'age and CVM must not imply unsupported norm adjustment');
 assert.match(html, /no constituyen diagnóstico ni indicación terapéutica/, 'clinical calculations must retain non-diagnostic disclaimer');
+assert.match(html, /No se pudo leer el almacenamiento local/, 'storage read failures must be surfaced instead of treated as empty storage');
+assert.match(html, /No se pudo leer el almacenamiento seguro/, 'native secure-storage read failures must be surfaced');
+assert.match(html, /El registro de usuarios está dañado; se bloquea el acceso/, 'corrupt user records must fail closed instead of appearing as an empty account list');
+assert.match(html, /No se pudo leer el almacenamiento de autenticación/, 'login must stop safely when authentication storage cannot be read');
 
 for (const marker of [
   'calcOrto', 'calcPAR', 'calcABO', 'renderGal', 'function canWriteClinical',
