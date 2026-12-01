@@ -26,7 +26,11 @@ grep -q 'getUserMedia' "$HTML"
 grep -q 'window.__ortoNubeConectado' "$HTML"
 grep -q 'versionCode = 23' "$GRADLE"
 grep -q 'versionName = "2.3.0"' "$GRADLE"
-grep -q 'applicationIdSuffix = ".v23"' "$GRADLE"
+grep -q 'applicationId = "com.ortogestion.pro"' "$GRADLE"
+if grep -q 'applicationIdSuffix' "$GRADLE"; then
+  echo "La APK debe conservar el applicationId original para permitir actualizaciones."
+  exit 1
+fi
 grep -q 'play-services-auth:22.0.0' "$GRADLE"
 
 if grep -Eq 'addJavascriptInterface|@JavascriptInterface' "$MAIN" "$BRIDGE"; then
