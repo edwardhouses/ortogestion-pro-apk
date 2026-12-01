@@ -3048,6 +3048,24 @@ var _ogNubeVigila = null;
 var _ogNubeUltimaRefrescada = false;
 var _ogNubeListaSilenciosa = false;
 var _ogNubeActualizarUltima = false;
+/* Puente Google Drive seguro: WebMessageListener limitado al origen local y marco principal. */
+(function instalarPuenteNubeSeguro(){
+  var nativeBridge = window.OrtoNubeNative;
+  if (!nativeBridge || typeof nativeBridge.postMessage !== 'function') return;
+  var enviar = function(tipo, datos){
+    nativeBridge.postMessage(JSON.stringify(Object.assign({type:tipo}, datos || {})));
+  };
+  window.__ortoNubeStatus = {configurado:true, conectado:false};
+  window.OrtoNube = {
+    estadoNube:function(){ return JSON.stringify(window.__ortoNubeStatus || {configurado:true,conectado:false}); },
+    conectar:function(){ enviar('conectar'); },
+    listarNube:function(){ enviar('listarNube'); },
+    guardarNube:function(nombre,contenido){ enviar('guardarNube',{nombre:nombre,contenido:contenido}); },
+    descargarNube:function(id){ enviar('descargarNube',{id:id}); },
+    borrarNube:function(id){ enviar('borrarNube',{id:id}); },
+    desconectar:function(){ enviar('desconectar'); }
+  };
+})();
 function ogHayPuenteNube() {
   try { return !!(window.OrtoNube && typeof window.OrtoNube.estadoNube === 'function'); } catch (e) { return false; }
 }
@@ -3192,6 +3210,7 @@ window.__ortoNubeGuardar = function (ok, msg) {
   }
 };
 window.__ortoNubeConectado = function (ok, msg) {
+  window.__ortoNubeStatus = {configurado:true, conectado:!!ok};
   ogPintarNube();
   if (ok) showAppAlert('Cuenta conectada. Ya puedes guardar tu copia en la nube.');
   else if (msg) showAppAlert('No se pudo conectar: ' + msg);
@@ -3316,7 +3335,7 @@ async function ogNubeDesconectar() {
   ogPintarNube();
   showAppAlert('Cuenta desconectada.');
 }
-window.__ortoNubeDesconectado = function () { ogPintarNube(); };
+window.__ortoNubeDesconectado = function () { window.__ortoNubeStatus = {configurado:true, conectado:false}; ogPintarNube(); };
 
 /* --- Validación diaria de licencia (v2.2, estándar de SweetCostPro
    y Combos) — CAMBIO DE CONDUCTA: hasta hoy la app NO revalidaba al
