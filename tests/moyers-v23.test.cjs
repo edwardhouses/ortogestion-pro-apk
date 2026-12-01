@@ -81,6 +81,8 @@ assert.match(html, /Moyers \$\{moyPercentile\}\.º percentil/);
 assert.match(html, /moyers=\{sex:moySex,percentile:\+moyPercentile,incisorSum:inc,maxilla:ms\.value,mandible:mi\.value/);
 assert.match(html, /Tablas publicadas inicialmente en 1958 y modificadas en 1976/);
 assert.match(html, /MOYERS-1958-1976-TRANSCRIPTION-2017/);
+assert.match(html, /478 adolescentes de Córdoba/);
+assert.match(html, /tabla local estimaba mayores anchos que Moyers/);
 assert.match(html, /Tanaka-Johnston/);
 assert.match(html, /Moyers \$\{moyPercentile\}/);
 
