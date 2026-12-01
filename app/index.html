@@ -1695,10 +1695,15 @@ async function loadData(){
     }
     const parsed=JSON.parse(await aesDecrypt(cryptoKey,enc));
     if(!parsed||parsed.schema!==SCHEMA_VERSION||!Array.isArray(parsed.pacientes))throw new Error('Esquema o estructura de datos no válida. Se bloquea la apertura para evitar sobrescribir información.');
-    if(db&&!SafeStorage.usaPuente){
-      for(const p of parsed.pacientes){
-        for(const img of (p.imagenes||[])){
-          if(img.blobRef&&!img.dataUrl){let packed;if(db&&!SafeStorage.usaPuente){packed=await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly'),rq=tx.objectStore('images').get(img.blobRef);rq.onsuccess=()=>resolve(rq.result);rq.onerror=()=>reject(rq.error||new Error('No se pudo leer imagen'));});}else{packed=SafeStorage.getItem(STORAGE+'_img_'+b64uFromBytes(new TextEncoder().encode(img.blobRef)));}if(!packed)throw new Error('Falta el archivo cifrado de imagen '+img.blobRef);img.dataUrl=await decryptImageBlob(cryptoKey,typeof packed==='string'?JSON.parse(packed):packed);}
+    // Rehidratar imágenes en IndexedDB, almacenamiento local y puente nativo por igual.
+    for(const p of parsed.pacientes){
+      for(const img of (p.imagenes||[])){
+        if(img.blobRef&&!img.dataUrl){
+          let packed;
+          if(db&&!SafeStorage.usaPuente){packed=await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly'),rq=tx.objectStore('images').get(img.blobRef);rq.onsuccess=()=>resolve(rq.result);rq.onerror=()=>reject(rq.error||new Error('No se pudo leer imagen'));});}
+          else{const stored=SafeStorage.getItem(STORAGE+'_img_'+b64uFromBytes(new TextEncoder().encode(img.blobRef)));packed=stored?JSON.parse(stored):null;}
+          if(!packed)throw new Error('Falta el archivo cifrado de imagen '+img.blobRef);
+          img.dataUrl=await decryptImageBlob(cryptoKey,typeof packed==='string'?JSON.parse(packed):packed);
         }
       }
     }
@@ -1708,12 +1713,21 @@ async function loadData(){
 async function saveData(d){
   if(!cryptoKey)throw new Error('No hay clave de cifrado activa');
   if(!d||!Array.isArray(d.pacientes))throw new Error('Estructura de datos inválida: se esperaba la colección de pacientes.');
-  const patientIds=new Set();for(const p of d.pacientes){if(!p||typeof p.id!=='string'||!p.id.trim())throw new Error('Paciente sin identificador estable; no se guardó ningún cambio.');if(patientIds.has(p.id))throw new Error('Identificador de paciente duplicado: '+p.id);patientIds.add(p.id);if(p.imagenes!=null&&!Array.isArray(p.imagenes))throw new Error('La colección de imágenes del paciente '+p.id+' no es válida; no se guardó ningún cambio.');const imageIds=new Set();for(const img of (p.imagenes||[])){if(!img||typeof img.id!=='string'||!img.id.trim())throw new Error('Imagen sin identificador estable; no se guardó ningún cambio.');if(imageIds.has(img.id))throw new Error('Identificador de imagen duplicado en el paciente '+p.id+': '+img.id);imageIds.add(img.id);if(img.dataUrl!=null&&typeof img.dataUrl!=='string')throw new Error('Contenido de imagen no válido; no se guardó ningún cambio.');if(!img.dataUrl&&!img.blobRef)throw new Error('La imagen '+img.id+' no contiene datos ni referencia cifrada; no se guardó ningún cambio.');}}
+  const patientIds=new Set();for(const p of d.pacientes){if(!p||typeof p.id!=='string'||!p.id.trim())throw new Error('Paciente sin identificador estable; no se guardó ningún cambio.');if(patientIds.has(p.id))throw new Error('Identificador de paciente duplicado: '+p.id);patientIds.add(p.id);if(p.imagenes!=null&&!Array.isArray(p.imagenes))throw new Error('La colección de imágenes del paciente '+p.id+' no es válida; no se guardó ningún cambio.');const imageIds=new Set();for(const img of (p.imagenes||[])){if(!img||typeof img.id!=='string'||!img.id.trim())throw new Error('Imagen sin identificador estable; no se guardó ningún cambio.');if(imageIds.has(img.id))throw new Error('Identificador de imagen duplicado en el paciente '+p.id+': '+img.id);imageIds.add(img.id);if(img.dataUrl!=null&&typeof img.dataUrl!=='string')throw new Error('Contenido de imagen no válido; no se guardó ningún cambio.');if(!img.dataUrl&&(typeof img.blobRef!=='string'||!img.blobRef.trim()))throw new Error('La imagen '+img.id+' no contiene datos ni referencia cifrada válida; no se guardó ningún cambio.');}}
   const snapshot=JSON.parse(JSON.stringify({...d,schema:SCHEMA_VERSION}));
+  const db=await IDBP;
   const imageRows=[];
   for(const p of snapshot.pacientes){
     for(const img of (p.imagenes||[])){
       if(typeof img.dataUrl==='string'&&img.dataUrl){const ref=String(p.id)+':'+String(img.id);imageRows.push([ref,await encryptImageBlob(cryptoKey,img.dataUrl)]);img.blobRef=ref;delete img.dataUrl;}
+      else if(img.blobRef){
+        // Conservar el blob cifrado existente incluso si el registro llega sin dataUrl (puente nativo o importación).
+        let packed;
+        if(db&&!SafeStorage.usaPuente){packed=await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly'),rq=tx.objectStore('images').get(img.blobRef);rq.onsuccess=()=>resolve(rq.result);rq.onerror=()=>reject(rq.error||new Error('No se pudo recuperar la imagen existente'));});}
+        else{const stored=SafeStorage.getItem(STORAGE+'_img_'+b64uFromBytes(new TextEncoder().encode(img.blobRef)));packed=stored?JSON.parse(stored):null;}
+        if(!packed)throw new Error('No se puede conservar la imagen '+img.id+': falta el blob cifrado '+img.blobRef);
+        imageRows.push([img.blobRef,typeof packed==='string'?JSON.parse(packed):packed]);
+      }
     }
   }
   const mainEnc=await aesEncrypt(cryptoKey,JSON.stringify(snapshot));
@@ -1725,7 +1739,6 @@ async function saveData(d){
     for(const t of (p.tratamientos||[]))treatmentRows.push([`${p.id}:${t.id||uid()}`,await aesEncrypt(cryptoKey,JSON.stringify(t))]);
     for(const m of (p.mediciones||[]))measurementRows.push([`${p.id}:${m.id||uid()}`,await aesEncrypt(cryptoKey,JSON.stringify(m))]);
   }
-  const db=await IDBP;
   if(db&&!SafeStorage.usaPuente){
     // All normalized encrypted records and the canonical snapshot commit atomically.
     await new Promise((resolve,reject)=>{
