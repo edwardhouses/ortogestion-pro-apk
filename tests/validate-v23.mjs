@@ -8,7 +8,7 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 
 assert.match(html, /<title>OrtoGestión Pro v2\.3<\/title>/, 'HTML title must identify v2.3');
 assert.match(html, /const APP_VERSION='2\.3\.0';/, 'APP_VERSION must be 2.3.0');
-assert.match(html, /Number\(String\(v\)\.trim\(\)\.replace\(',', '\.'\)\)/, 'clinical measurements must accept decimal comma input');
+assert.match(html, /Number\(String\(v\)\.trim\(\)\.replace\(',','\.'\)\)/, 'clinical measurements must accept decimal comma input');
 assert.match(html, /<small>\$\{fmt\(img\.fecha\)\} · \$\{esc\(labelTipo\(img\.tipo\)\)\}<\/small>/, 'gallery must escape image type from imported backup data');
 assert.match(html, /const SCHEMA_VERSION='orto_v3';/, 'schema must be orto_v3');
 assert.match(html, /const NORM_VERSION='ortho-norms-provisional-2026\.12\.01';/, 'clinical reference norms must have an independent version identifier');
