@@ -2,7 +2,7 @@ package com.ortogestion.pro
 
 import android.app.Activity
 import android.content.Intent
-import android.webkit.JavascriptInterface
+import android.net.Uri
 import android.webkit.WebView
 import androidx.activity.result.IntentSenderRequest
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
@@ -31,14 +31,49 @@ class OrtoNubeBridge(
     @Volatile private var pendingFailure: ((String) -> Unit)? = null
     @Volatile private var folderId: String? = null
 
-    @JavascriptInterface
+    /** Only accepts messages from the trusted top-level local WebView document. */
+    fun handleMessage(message: String, sourceOrigin: Uri, isMainFrame: Boolean) {
+        if (!isMainFrame ||
+            sourceOrigin.scheme != "https" ||
+            sourceOrigin.host != "appassets.androidplatform.net" ||
+            sourceOrigin.port != -1 ||
+            sourceOrigin.userInfo != null ||
+            message.length > MAX_BRIDGE_MESSAGE
+        ) return
+        val payload = try { JSONObject(message) } catch (_: Exception) { return }
+        val action: (() -> Unit) = when (payload.optString("type")) {
+            "conectar" -> ({ conectar() })
+            "listarNube" -> ({ listarNube() })
+            "guardarNube" -> {
+                val nombre = payload.optString("nombre")
+                val contenido = payload.optString("contenido")
+                if (nombre.isBlank() || contenido.isBlank() || contenido.length > MAX_BACKUP_TEXT) return
+                ({ guardarNube(nombre, contenido) })
+            }
+            "descargarNube" -> {
+                val id = payload.optString("id")
+                if (!id.matches(Regex("[A-Za-z0-9_-]{5,200}"))) return
+                ({ descargarNube(id) })
+            }
+            "borrarNube" -> {
+                val id = payload.optString("id")
+                if (!id.matches(Regex("[A-Za-z0-9_-]{5,200}"))) return
+                ({ borrarNube(id) })
+            }
+            "desconectar" -> ({ desconectar() })
+            else -> return
+        }
+        activity.runOnUiThread { action() }
+    }
+
+    fun isAuthorizationInProgress(): Boolean = pendingAction != null
+
     fun estadoNube(): String {
         val valid = !accessToken.isNullOrBlank() && System.currentTimeMillis() < expiresAt
         return JSONObject().put("configurado", true).put("conectado", valid)
             .put("correo", JSONObject.NULL).toString()
     }
 
-    @JavascriptInterface
     fun conectar() {
         authorize({ token ->
             accessToken = token
@@ -100,7 +135,6 @@ class OrtoNubeBridge(
         else authorize(onReady, onError)
     }
 
-    @JavascriptInterface
     fun listarNube() = withToken({ token -> executor.execute {
         try {
             val folder = getFolder(token)
@@ -120,7 +154,6 @@ class OrtoNubeBridge(
         } catch (e: Exception) { js("window.__ortoNubeLista(${JSONObject.quote(JSONObject().put("error", safeMessage(e)).toString())})") }
     } }, { msg -> js("window.__ortoNubeLista(${JSONObject.quote(JSONObject().put("error", msg).toString())})") })
 
-    @JavascriptInterface
     fun guardarNube(nombre: String, contenido: String) = withToken({ token -> executor.execute {
         try {
             val folder = getFolder(token)
@@ -145,7 +178,6 @@ class OrtoNubeBridge(
         } catch (e: Exception) { js("window.__ortoNubeGuardar(false,${JSONObject.quote(safeMessage(e))})") }
     } }, { msg -> js("window.__ortoNubeGuardar(false,${JSONObject.quote(msg)})") })
 
-    @JavascriptInterface
     fun descargarNube(id: String) = withToken({ token -> executor.execute {
         try {
             require(id.matches(Regex("[A-Za-z0-9_-]{5,200}"))) { "Identificador de copia no válido." }
@@ -155,7 +187,6 @@ class OrtoNubeBridge(
         } catch (e: Exception) { js("window.__ortoNubeDescarga(false,${JSONObject.quote(safeMessage(e))})") }
     } }, { msg -> js("window.__ortoNubeDescarga(false,${JSONObject.quote(msg)})") })
 
-    @JavascriptInterface
     fun borrarNube(id: String) = withToken({ token -> executor.execute {
         try {
             require(id.matches(Regex("[A-Za-z0-9_-]{5,200}"))) { "Identificador de copia no válido." }
@@ -166,7 +197,6 @@ class OrtoNubeBridge(
         } catch (e: Exception) { js("window.__ortoNubeBorrado(false,${JSONObject.quote(safeMessage(e))})") }
     } }, { msg -> js("window.__ortoNubeBorrado(false,${JSONObject.quote(msg)})") })
 
-    @JavascriptInterface
     fun desconectar() {
         accessToken = null; expiresAt = 0L; folderId = null
         js("window.__ortoNubeDesconectado()")
@@ -219,6 +249,8 @@ class OrtoNubeBridge(
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")
 
     companion object {
+        private const val MAX_BRIDGE_MESSAGE = 70_000_000
+        private const val MAX_BACKUP_TEXT = 65_000_000
         private const val DRIVE = "https://www.googleapis.com/drive/v3"
         private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3"
         private const val FOLDER = "OrtoGestión Pro — Copias de seguridad"
