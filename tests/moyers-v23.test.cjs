@@ -127,4 +127,30 @@ assert.equal(noSide.moyers.side,null);
 const permanent = integrationContext.__calcOrto({...form,denticion:{value:'permanente'}},{sexo:'F',denticion:'permanente'}).calc;
 assert.equal(permanent.moyers,undefined, 'Moyers mixed-dentition prediction must not run for permanent dentition');
 
+
+// The patient measurement history must visibly retain Moyers results.
+const renderStart = html.indexOf('function renderMeds(');
+const renderEnd = html.indexOf('\nfunction ', renderStart + 10);
+assert.ok(renderStart >= 0 && renderEnd > renderStart, 'renderMeds must exist');
+const renderContext = vm.createContext({
+  Number, Math,
+  document:{getElementById:()=>({innerHTML:''})},
+  fmt:x=>String(x), esc:x=>String(x),
+  charts:()=>'', normsForSchool:()=>({})
+});
+vm.runInContext(html.slice(renderStart,renderEnd)+'\nglobalThis.__renderMeds=renderMeds;',renderContext);
+const renderTarget={innerHTML:''};
+renderContext.document.getElementById=()=>renderTarget;
+renderContext.__renderMeds({mediciones:[{
+  id:'m1',fecha:'2026-12-01',fase:'',tipo:'General',escuela:'',biotipo:'',
+  operador:'Test',inc:21.5,moyers:{sex:'F',percentile:75,incisorSum:21.5,maxilla:20.9,mandible:20.6,side:'D'},
+  moyersDiscSup:-0.9,moyersDiscInf:-1.6
+}]});
+assert.match(renderTarget.innerHTML,/Moyers · predicción por cuadrante/);
+assert.match(renderTarget.innerHTML,/maxilar 20\\.90 mm/);
+assert.match(renderTarget.innerHTML,/mandibular 20\\.60 mm/);
+assert.match(renderTarget.innerHTML,/lado derecho/);
+assert.match(renderTarget.innerHTML,/Discrepancia maxilar vs\\. Moyers/);
+assert.match(renderTarget.innerHTML,/Discrepancia mandibular vs\\. Moyers/);
+
 console.log('PASS: Moyers tables, interpolation, range guards, side-aware calculation, and saved snapshot.');
