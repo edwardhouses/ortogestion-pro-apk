@@ -1666,7 +1666,7 @@ async function loadData(){
   try{
     const db=await IDBP;let enc=null;
     if(db&&!SafeStorage.usaPuente){enc=await idbReadRecord('main');}
-    else enc=SafeStorage.getItem(STORAGE+'_staging')||SafeStorage.getItem(STORAGE);
+    else{enc=SafeStorage.getItem(STORAGE);if(!enc&&SafeStorage.getItem(STORAGE+'_staging'))throw new Error('Existe un guardado temporal sin confirmar y falta el registro principal. No se restaurará automáticamente para evitar cargar datos que nunca llegaron a confirmarse. Conserva el almacenamiento y recupera una copia íntegra.');}
     if(!enc){
       if(db&&!SafeStorage.usaPuente){const meta=await new Promise((resolve,reject)=>{const tx=db.transaction('meta','readonly'),rq=tx.objectStore('meta').get('commit');rq.onsuccess=()=>resolve(rq.result||null);rq.onerror=()=>reject(rq.error||new Error('No se pudo verificar el marcador de almacenamiento'));});const count=await new Promise((resolve,reject)=>{const tx=db.transaction('patients','readonly'),rq=tx.objectStore('patients').count();rq.onsuccess=()=>resolve(rq.result);rq.onerror=()=>reject(rq.error||new Error('No se pudo verificar la colección de pacientes'));});if(meta||count>0)throw new Error('El almacén v2 contiene indicios de datos, pero falta el registro principal. No se inicializará una base vacía ni se sobrescribirá el almacén.');}
       const empty={schema:SCHEMA_VERSION,pacientes:[],productos:[],movimientos:[],plantillas:plantillasPorDefecto()};
