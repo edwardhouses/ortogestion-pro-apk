@@ -98,7 +98,7 @@ class OrtoGestionLaunchTest {
                 val webView = webViewOf(activity)
                 webView.postDelayed({
                     webView.evaluateJavascript(
-                        """JSON.stringify({par:calcPAR({crowdSup:2,crowdInf:3,oj:1,ob:2,mid:1,bucal:2}),abo:calcABO({a1:1,a2:1,a3:1,a4:1,a5:1,a6:1,a7:1,a8:1},{b1:2,b2:2,b3:2,b4:2,b5:2,b6:2,b7:2,b8:2}),z:classifyZ(125,100,10,2)})"""
+                        """JSON.stringify({par:calcPAR({crowdSup:2,crowdInf:3,oj:1,ob:2,mid:1,bucal:2}),ogs:calcOGS({a1:1,a2:1,a3:1,a4:1,a5:1,a6:1,a7:1,a8:1},{b1:2,b2:2,b3:2,b4:2,b5:2,b6:2,b7:2,b8:2}),moyers:moyersEstimate(21.5,'F','maxilla',75)})"""
                     ) {
                         result.set(it)
                         latch.countDown()
@@ -108,8 +108,8 @@ class OrtoGestionLaunchTest {
             assertTrue("Clinical calculator probe timed out", latch.await(25, TimeUnit.SECONDS))
             val json = result.get() ?: ""
             assertTrue("PAR calculation failed: $json", json.contains("par") && json.contains("21"))
-            assertTrue("ABO calculation failed: $json", json.contains("total") && json.contains("24"))
-            assertTrue("Z-score classification failed: $json", json.contains("fuera") && json.contains("2.5"))
+            assertTrue("OGS calculation failed: $json", json.contains("total") && json.contains("24"))
+            assertTrue("Moyers table calculation failed: $json", json.contains("20.9"))
         } finally {
             scenario.close()
         }
