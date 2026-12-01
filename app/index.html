@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d9488">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cnxnytmpdtfrtkrznclc.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cnxnytmpdtfrtkrznclc.supabase.co data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'none'">
-<title>OrtoGestión Pro v2.2 · Android</title>
+<title>OrtoGestión Pro v2.3</title>
 <style>
 :root{--sidebar:#0f172a;--sidebar-hover:#1e293b;--primary:#0d9488;--primary-dark:#0f766e;--primary-light:#ccfbf1;--bg:#f1f5f9;--surface:#fff;--border:#e2e8f0;--text:#0f172a;--text-muted:#64748b;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6;--radius:12px;--shadow:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 16px rgba(0,0,0,.08)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -444,7 +444,7 @@ tr:hover td{background:#f8fafc}
 <!-- APP -->
 <div class="app" id="app-root" style="display:none">
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header"><div class="logo-icon">🦷</div><div class="logo-text"><strong>OrtoGestión Pro</strong><small>v2.2 · Gestión clínica</small></div></div>
+    <div class="sidebar-header"><div class="logo-icon">🦷</div><div class="logo-text"><strong>OrtoGestión Pro</strong><small>v2.3 · Gestión clínica</small></div></div>
     <nav class="nav">
       <div class="nav-section">Principal</div>
       <button class="nav-btn active" data-view="dashboard"><span class="icon">📊</span> Dashboard</button>
@@ -1209,14 +1209,14 @@ function showAppAlert(message,title){return showAppDialog({type:'alert',message,
 /* =====================================================================
    OrtoGestión Pro v2.0 — arquitectura clínica reforzada y trazabilidad clínica
    ===================================================================== */
-const APP_VERSION='2.2.0-android';
-const SCHEMA_VERSION='orto_v2';
-const STORAGE='ortogestion_pro_v2';
-const AUDIT_KEY='orto_audit_v2';
-const CONFIG_KEY='orto_config_v2';
-const AUTH_KEY='orto_auth_v2';
-const SESSION_KEY='orto_session_v2';
-const COUNTER_KEY='orto_exp_counter_v2';
+const APP_VERSION='2.3.0';
+const SCHEMA_VERSION='orto_v3';
+const STORAGE='ortogestion_pro_v3';
+const AUDIT_KEY='orto_audit_v3';
+const CONFIG_KEY='orto_config_v3';
+const AUTH_KEY='orto_auth_v3';
+const SESSION_KEY='orto_session_v3';
+const COUNTER_KEY='orto_exp_counter_v3';
 
 const _puenteDatos=(typeof window!=='undefined'&&window.MiTiendaNative&&typeof window.MiTiendaNative.leerDato==='function'&&typeof window.MiTiendaNative.guardarDato==='function'&&typeof window.MiTiendaNative.borrarDato==='function'&&typeof window.MiTiendaNative.listarDatos==='function')?window.MiTiendaNative:null;
 
@@ -1243,9 +1243,9 @@ async function decryptImageBlob(key,packed){if(!packed||packed.v!==1||!packed.iv
 
 /* Auth multi-usuario + recuperación (estilo Mi Tienda) */
 let currentUser=null,cryptoKey=null,rawDEK=null;
-const USERS_KEY='orto_users_v2';
-const KEY_CODIGO_RECUPERACION='orto_codigo_recuperacion_v2';
-const KEY_REC_USADOS='orto_rec_usados_v2';
+const USERS_KEY='orto_users_v3';
+const KEY_CODIGO_RECUPERACION='orto_codigo_recuperacion_v3';
+const KEY_REC_USADOS='orto_rec_usados_v3';
 const REC_ALFABETO='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const REC_MAX_USADOS=50;
 let _recMetodo=null,_recNonce=null,_editingUser=null;
@@ -1268,24 +1268,6 @@ async function unwrapDEKWithPassword(wrapped,password,saltB64){const k=await aes
 async function wrapDEKWithCode(dekRaw,codigo){const salt=b64uFromBytes(crypto.getRandomValues(new Uint8Array(16)));const k=await aesGcmKeyFromPassword('rec:'+normalizarCodigoPapel(codigo),salt);const wrapped=await aesEncrypt(k,b64uFromBytes(dekRaw));return{salt,wrapped};}
 async function unwrapDEKWithCode(pack,codigo){const k=await aesGcmKeyFromPassword('rec:'+normalizarCodigoPapel(codigo),pack.salt);const plain=await aesDecrypt(k,pack.wrapped);return b64uToBytes(plain);}
 
-async function migrateV5IfNeeded(user,pass){
-  // v2 is a clean-install schema. If an explicit legacy migration is ever enabled,
-  // never convert a failed decrypt/parse into an empty database.
-  const blob=loadAuthBlob();
-  if(!blob||blob.schema==='orto_v2')return false;
-  if(!blob.user||!blob.salt||!blob.hash||String(user)!==blob.user)return false;
-  const hash=await pbkdf2(pass,blob.salt);
-  if(hash!==blob.hash)return false;
-  const oldKey=await aesGcmKeyFromPassword(pass,blob.salt);
-  const enc=SafeStorage.getItem('ortogestion_pro_v5');
-  if(!enc)throw new Error('Migración cancelada: no existe el almacén clínico anterior. No se modificó la cuenta.');
-  let parsed;
-  try{const json=await aesDecrypt(oldKey,enc);parsed=JSON.parse(json);}
-  catch(e){throw new Error('Migración cancelada: no se pudo descifrar o interpretar el almacén anterior. Los datos originales permanecen intactos.');}
-  if(!parsed||!Array.isArray(parsed.pacientes))throw new Error('Migración cancelada: estructura clínica anterior inválida.');
-  throw new Error('La migración automática v1.x → v2.0 está deshabilitada en esta compilación limpia. El archivo original no se ha alterado.');
-}
-
 async function setupAccount(user,pass,pass2,role){
   const err=document.getElementById('setupError');
   if(!user||user.length<3){err.textContent='Usuario demasiado corto (mín. 3).';return;}
@@ -1299,7 +1281,7 @@ async function setupAccount(user,pass,pass2,role){
   const dekWrap=await wrapDEKWithPassword(dekRaw,pass,salt);
   const u={user:user.trim(),nombre:user.trim(),role:role||'ortodoncista',salt,hash,dekWrap,created:Date.now()};
   if(!saveUsers([u])){err.textContent='No se pudo guardar el usuario. Comprueba el almacenamiento disponible.';return;}
-  try{saveAuthBlob({schema:'orto_v2',created:Date.now()});}catch(e){SafeStorage.removeItem(USERS_KEY);err.textContent=e.message;return;}
+  try{saveAuthBlob({schema:SCHEMA_VERSION,created:Date.now()});}catch(e){SafeStorage.removeItem(USERS_KEY);err.textContent=e.message;return;}
   cryptoKey=dek;rawDEK=dekRaw;
   currentUser={user:u.user,role:u.role,nombre:u.nombre};
   sessionStorage.setItem(SESSION_KEY,JSON.stringify({user:u.user,role:u.role,ts:Date.now()}));
@@ -1312,16 +1294,14 @@ async function loginAccount(user,pass){
   const err=document.getElementById('loginError');
   err.textContent='';
   const blob=loadAuthBlob();
-  if(blob&&blob.schema!=='orto_v2'&&blob.user){
-    try{
-      const ok=await migrateV5IfNeeded(user,pass);
-      if(ok){sessionStorage.setItem(SESSION_KEY,JSON.stringify({user:currentUser.user,role:currentUser.role,ts:Date.now()}));startApp();setTimeout(()=>{if(!leerCodigoRecuperacion())generarYMostrarCodigoPapel().catch(()=>{});},500);return;}
-    }catch(e){console.warn(e);}
+  if(blob&&blob.schema!==SCHEMA_VERSION){
+    err.textContent='La cuenta almacenada no pertenece al esquema '+SCHEMA_VERSION+'. Esta versión limpia no migra datos antiguos y no los ha modificado. Si necesitas conservarlos, vuelve a la versión que los creó y exporta un respaldo antes de continuar.';
+    return;
   }
   const users=loadUsers();
   if(!users.length){
-    if(blob&&blob.user){err.textContent='Usuario o contraseña incorrectos.';return;}
-    err.textContent='No hay cuenta configurada.';return;
+    err.textContent='No hay cuenta configurada.';
+    return;
   }
   const u=users.find(x=>String(x.user).toLowerCase()===String(user).toLowerCase());
   if(!u){err.textContent='Usuario o contraseña incorrectos.';return;}
@@ -2024,7 +2004,7 @@ document.getElementById('guiadaProblemas').value=probs.join('\n');document.getEl
 function renderVisitas(p){const c=document.getElementById('lista-visitas');const list=[...(p.visitas||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha));if(!list.length){c.innerHTML='<div class="empty">Sin visitas.</div>';return;}c.innerHTML=list.map(v=>`<div class="med-card"><div class="med-card-header"><strong>${fmt(v.fecha)}</strong><span class="badge badge-cita">${esc(v.tipo||'control')}</span></div>${v.s?`<p style="font-size:.85rem;margin-top:.4rem"><b>S:</b> ${esc(v.s)}</p>`:''}${v.o?`<p style="font-size:.85rem"><b>O:</b> ${esc(v.o)}</p>`:''}${v.a?`<p style="font-size:.85rem"><b>A:</b> ${esc(v.a)}</p>`:''}${v.p?`<p style="font-size:.85rem"><b>P:</b> ${esc(v.p)}</p>`:''}${v.procedimiento?`<p style="font-size:.82rem;color:#475569;margin-top:.3rem">🔧 ${esc(v.procedimiento)}${v.material?' · '+esc(v.material):''}</p>`:''}${v.incidencias?`<p style="font-size:.82rem;color:#92400e;margin-top:.3rem">⚠ ${esc(v.incidencias)}</p>`:''}</div>`).join('');}
 
 /* Imágenes */
-const IDB_NAME='ortogestion_pro_v2';let IDBOK=null;const STORED=new Set();
+const IDB_NAME='ortogestion_pro_v3';let IDBOK=null;const STORED=new Set();
 const IDB_STORES=['b','records','patients','clinical','visits','treatments','measurements','images','meta','audit'];
 const IDBP=new Promise(res=>{try{if(!('indexedDB' in window)){IDBOK=false;res(null);return;}const r=indexedDB.open(IDB_NAME,1);r.onupgradeneeded=()=>{const db=r.result;IDB_STORES.forEach(n=>{if(!db.objectStoreNames.contains(n))db.createObjectStore(n);});};r.onsuccess=()=>{IDBOK=true;res(r.result);};r.onerror=()=>{IDBOK=false;res(null);};r.onblocked=()=>{IDBOK=false;res(null);};}catch(e){IDBOK=false;res(null);}});
 async function idbReadRecord(k){const d=await IDBP;if(!d)return null;return new Promise((resolve,reject)=>{try{const tx=d.transaction('records','readonly'),req=tx.objectStore('records').get(k);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('Error leyendo IndexedDB'));}catch(e){reject(e);}});}
