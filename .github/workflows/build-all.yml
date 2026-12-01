@@ -120,7 +120,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: cd source/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
