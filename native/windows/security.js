@@ -33,15 +33,28 @@ async function resolveAppAsset(root, pathname) {
   }
 
   const normalized = decoded === "/" ? "/index.html" : decoded;
-  const realRoot = await fs.realpath(root);
-  const candidate = path.resolve(realRoot, "." + normalized);
-  const lexicalRelative = path.relative(realRoot, candidate);
+  // Electron ASAR es un sistema de archivos virtual: realpath() puede fallar
+  // dentro de app.asar aunque stat/readFile sí puedan leer sus recursos.
+  const rootPath = path.resolve(root);
+  const candidate = path.resolve(rootPath, "." + normalized);
+  const lexicalRelative = path.relative(rootPath, candidate);
   if (lexicalRelative === ".." || lexicalRelative.startsWith(".." + path.sep) ||
       path.isAbsolute(lexicalRelative)) {
     throw new Error("Path traversal blocked");
   }
 
-  const realTarget = await fs.realpath(candidate);
+  const isInsideAsar = rootPath.split(path.sep).some(part => /\.asar$/i.test(part));
+  if (isInsideAsar) {
+    // El contenido del ASAR es de solo lectura y no admite enlaces simbólicos
+    // internos; se aplica contención léxica y se verifica que sea un archivo.
+    const stat = await fs.stat(candidate);
+    if (!stat.isFile()) throw new Error("Asset is not a regular file");
+    return candidate;
+  }
+
+  const realRoot = await fs.realpath(rootPath);
+  const realCandidate = path.resolve(realRoot, "." + normalized);
+  const realTarget = await fs.realpath(realCandidate);
   const relative = path.relative(realRoot, realTarget);
   if (relative === ".." || relative.startsWith(".." + path.sep) ||
       path.isAbsolute(relative)) {
