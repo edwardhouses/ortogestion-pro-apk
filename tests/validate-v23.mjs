@@ -12,6 +12,14 @@ assert.match(html, /Number\(String\(v\)\.trim\(\)\.replace\(',','\.'\)\)/, 'clin
 assert.match(html, /<small>\$\{fmt\(img\.fecha\)\} · \$\{esc\(labelTipo\(img\.tipo\)\)\}<\/small>/, 'gallery must escape image type from imported backup data');
 assert.match(html, /const SCHEMA_VERSION='orto_v3';/, 'schema must be orto_v3');
 assert.match(html, /const NORM_VERSION='ortho-norms-provisional-2026\.12\.01';/, 'clinical reference norms must have an independent version identifier');
+assert.match(html, /Seleccionar escuela/, 'patient records must not silently default to Steiner');
+assert.match(html, /Seleccionar biotipo/, 'patient records must not silently default to mesofacial');
+assert.match(html, /Seleccionar dentición/, 'patient records must not silently default to permanent dentition');
+assert.match(html, /p\.escuela\|\|''/, 'measurement calculations must not assume an orthodontic school');
+assert.match(html, /p\.biotipo\|\|''/, 'measurement calculations must not assume a facial biotype');
+assert.match(html, /p\.denticion\|\|''/, 'mixed-dentition analyses must require an explicit dentition selection');
+assert.match(html, /const norms=escuela\?normsForSchool\(escuela\):\{\}/, 'no school selection must mean no school-specific reference table');
+
 assert.match(html, /bibliographyStatus:'source-verification-pending'/, 'norm snapshots must disclose pending bibliographic verification');
 assert.match(html, /normVersion:NORM_VERSION/, 'measurements must store the norm version, not the data schema version');
 assert.match(html, /normSnapshot/, 'measurements must retain the numeric reference values used at calculation time');
