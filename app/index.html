@@ -2141,6 +2141,16 @@ function renderSemaforo(p){
       dominios.biomecanico.items.push({txt:`${nm.label}: ${v}${nm.unit} · referencia ${nm.mean}±${nm.sd} provisional, sin Z ni clasificación`,nivel:'gris'});
     });
   }
+  const dentalRecords=(p.clinicalRecords&&p.clinicalRecords.dental)||[],latestDentalByTooth=new Map();
+  dentalRecords.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>latestDentalByTooth.set(String(r.tooth||(r.data||{}).tooth||''),r));
+  const dentalMeasured=[...latestDentalByTooth.values()].filter(r=>{const d=r.data||{};return d.status==='Erupcionado'&&d.mesiodistal!==''&&Number.isFinite(Number(d.mesiodistal));});
+  if(latestDentalByTooth.size)dominios.dental.items.push({txt:`Mediciones por diente FDI: ${dentalMeasured.length} dientes erupcionados con diámetro mesiodistal registrado de ${latestDentalByTooth.size} dientes documentados`,nivel:'gris'});
+  const transversalRecords=(p.clinicalRecords&&p.clinicalRecords.transversal)||[],lastTransversal=transversalRecords.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  if(lastTransversal&&lastTransversal.data){
+    const labels=[['canineUpper','IC sup.'],['canineLower','IC inf.'],['premolar1Upper','IP1 sup.'],['premolar1Lower','IP1 inf.'],['premolar2Upper','IP2 sup.'],['premolar2Lower','IP2 inf.'],['molar1Upper','IM1 sup.'],['molar1Lower','IM1 inf.'],['molar2Upper','IM2 sup.'],['molar2Lower','IM2 inf.']];
+    const values=labels.filter(([k])=>lastTransversal.data[k]!==''&&lastTransversal.data[k]!=null).map(([k,label])=>`${label} ${lastTransversal.data[k]} mm`);
+    if(values.length)dominios.dental.items.push({txt:`Transversales (${lastTransversal.date||'sin fecha'}): ${values.join(' · ')} · datos descriptivos sin umbrales automáticos`,nivel:'gris'});
+  }
   const perio=(p.clinicalRecords&&p.clinicalRecords.periodontal)||[];
   const latestByTooth=new Map();
   perio.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>latestByTooth.set(String(r.tooth),r));
