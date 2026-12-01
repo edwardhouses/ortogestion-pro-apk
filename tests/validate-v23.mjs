@@ -47,6 +47,10 @@ assert.match(html, /elapsed>LICENCIA_REVALIDACION_MS\?\{ok:true,modo:'gracia'/, 
 assert.match(html, /if \(SafeStorage\.getItem\(KEY_SOFT_ACT\)!==activacionToken\(\)\) return;/, 'stale licenses must still be eligible for online revalidation');
 assert.doesNotMatch(html, /res\.status===404\)return\{ok:false,motivo:'no_encontrada'\}/, 'an HTTP 404 endpoint failure must not be treated as definitive license revocation');
 assert.match(html, /if\(!SafeStorage\.setItem\(KEY_LIC_TOKEN_OFF,token\)\|\|!guardarLicV2\(rec\)/, 'offline license activation must fail closed if storage fails');
+assert.match(html, /let offlineLicenseVerifiedSession=false/, 'offline license must start locked after every application restart');
+assert.match(html, /return offlineLicenseVerifiedSession&&!!SafeStorage\.getItem\(KEY_LIC_TOKEN_OFF\)/, 'offline license must not unlock writes until its signature is verified in the current session');
+assert.match(html, /offlineLicenseVerifiedSession=true;updateLicenseStatus\(\)/, 'successful offline signature verification must unlock the session and refresh license status');
+
 
 assert.doesNotMatch(html, /async function migrateV5IfNeeded/, 'legacy auto-migration must not be present');
 assert.match(html, /blob\.schema!==SCHEMA_VERSION/, 'login must reject a mismatched schema explicitly');
