@@ -1,7 +1,17 @@
-name: Build OrtoGestion Pro Windows Portable EXE
+name: Build OrtoGestion Pro Windows Portable EXE v2.3
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/ortogestion-pro-v23
+    paths:
+      - 'app/index.html'
+      - 'OrtoGestion-Pro-Windows-Portable.zip'
+      - '.github/workflows/windows-portable.yml'
+      - 'tests/validate-v23.mjs'
+      - 'tests/windows-e2e.cjs'
+      - 'native/windows/**'
 
 permissions:
   contents: read
@@ -27,11 +37,37 @@ jobs:
           $a = (Get-FileHash 'app/index.html' -Algorithm SHA256).Hash
           $b = (Get-FileHash "$root/www/index.html" -Algorithm SHA256).Hash
           if ($a -ne $b) { throw 'El HTML copiado no coincide con la fuente única.' }
+          Copy-Item -LiteralPath 'native/windows/main.js' -Destination "$root/main.js" -Force
+          Copy-Item -LiteralPath 'native/windows/security.js' -Destination "$root/security.js" -Force
+          New-Item -ItemType Directory -Force -Path "$root/tests" | Out-Null
+          Copy-Item -LiteralPath 'native/windows/security.test.cjs' -Destination "$root/tests/security.test.cjs" -Force
+          $packagePath = "$root/package.json"
+          $package = Get-Content -Raw $packagePath | ConvertFrom-Json
+          if (-not $package.scripts) { $package | Add-Member -NotePropertyName scripts -NotePropertyValue ([pscustomobject]@{}) }
+          $package.scripts.test = 'node tests/smoke.test.cjs && node tests/security.test.cjs'
+          if (-not $package.build) { $package | Add-Member -NotePropertyName build -NotePropertyValue ([pscustomobject]@{}) }
+          $files = @($package.build.files)
+          if ($files -notcontains 'security.js') { $files += 'security.js' }
+          $package.build.files = $files
+          $package.version = '2.3.0'
+          $package | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 $packagePath
+          python native/windows/test_hardening.py "$root"
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v7
         with:
           node-version: '22'
+
+      - name: Validate OrtoGestión Pro v2.3 source
+        run: node tests/validate-v23.mjs
+
+      - name: Set Windows package version to 2.3.0
+        shell: pwsh
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: |
+          $package = Get-Content -Raw 'package.json' | ConvertFrom-Json
+          $package.version = '2.3.0'
+          $package | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 'package.json'
 
       - name: Install dependencies
         working-directory: source/OrtoGestion-Pro-Windows-Portable
@@ -45,11 +81,43 @@ jobs:
         working-directory: source/OrtoGestion-Pro-Windows-Portable
         run: npm run dist:win
 
+      - name: Normalize portable executable name
+        shell: pwsh
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: |
+          $exe = Get-ChildItem 'dist/*.exe' | Select-Object -First 1
+          if (!$exe) { throw 'No se generó el EXE portátil.' }
+          if ($exe.Name -ne 'OrtoGestion-Pro-2.3-portable-x64.exe') {
+            Rename-Item -LiteralPath $exe.FullName -NewName 'OrtoGestion-Pro-2.3-portable-x64.exe' -Force
+          }
+
       - name: Upload portable EXE
         uses: actions/upload-artifact@v6
         with:
-          name: OrtoGestion-Pro-2.1-Windows-Portable
+          name: OrtoGestion-Pro-2.3-Windows-Portable
           path: source/OrtoGestion-Pro-Windows-Portable/dist/*.exe
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Install Playwright Core for packaged EXE testing
+        working-directory: source/OrtoGestion-Pro-Windows-Portable
+        run: npm install --no-save --package-lock=false playwright-core
+
+      - name: Launch and inspect the packaged Windows application
+        shell: pwsh
+        env:
+          NODE_PATH: ${{ github.workspace }}\source\OrtoGestion-Pro-Windows-Portable\node_modules
+        run: |
+          $exe = (Resolve-Path 'source/OrtoGestion-Pro-Windows-Portable/dist/win-unpacked/OrtoGestion-Pro.exe').Path
+          # Test the packaged Electron app directly, not the portable NSIS bootstrapper.
+          node tests/windows-e2e.cjs "$exe"
+
+      - name: Upload Windows E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: OrtoGestion-Pro-2.3-Windows-E2E-Evidence
+          path: test-results/windows/
+          if-no-files-found: warn
           retention-days: 30
 

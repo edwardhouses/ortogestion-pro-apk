@@ -45,6 +45,8 @@ jobs:
             // Only these exact application artifact names are eligible for pruning.
             // Unknown artifact names are always left untouched.
             const keepCounts = new Map([
+              ["OrtoGestion-Pro-2.3-debug-apk", 2],
+              ["OrtoGestion-Pro-2.3-Windows-Portable", 2],
               ["OrtoGestion-Pro-2.1-debug-apk", 2],
               ["OrtoGestion-Pro-2.1-Windows-Portable", 2],
             ]);

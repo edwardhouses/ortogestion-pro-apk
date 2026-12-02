@@ -1,18 +1,38 @@
-name: Build OrtoGestion Pro APK
+name: Build OrtoGestion Pro APK v2.3
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/ortogestion-pro-v23
+    paths:
+      - 'app/index.html'
+      - '.github/workflows/android-apk.yml'
+      - 'tests/validate-v23.mjs'
+      - 'tests/moyers-v23.test.cjs'
+      - 'native/android/**'
+      - 'android-overlay/**'
+      - 'tests/android-v23-static.sh'
+      - 'android-overlay/app/src/androidTest/**'
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Validate OrtoGestión Pro v2.3 source
+        run: node tests/validate-v23.mjs
 
       - name: Extract Android wrapper and inject canonical HTML
         shell: bash
@@ -21,11 +41,35 @@ jobs:
           test -s app/index.html
           unzip -q 'OrtoGestion-Pro-Android-v2.1-cloud-build(2).zip' -d source
           ROOT='source/OrtoGestion-Pro-Android'
+          mkdir -p "$ROOT/app/src/main/java/com/ortogestion/pro"
+          cp android-overlay/app/src/main/java/com/ortogestion/pro/MainActivity.kt "$ROOT/app/src/main/java/com/ortogestion/pro/MainActivity.kt"
+          cp android-overlay/app/src/main/java/com/ortogestion/pro/OrtoNubeBridge.kt "$ROOT/app/src/main/java/com/ortogestion/pro/OrtoNubeBridge.kt"
+          cp android-overlay/app/src/main/AndroidManifest.xml "$ROOT/app/src/main/AndroidManifest.xml"
+          cp android-overlay/app/build.gradle.kts "$ROOT/app/build.gradle.kts"
+          mkdir -p "$ROOT/app/src/androidTest"
+          cp -R android-overlay/app/src/androidTest/. "$ROOT/app/src/androidTest/"
           test -f "$ROOT/settings.gradle.kts"
           test -f "$ROOT/app/build.gradle.kts"
           mkdir -p "$ROOT/app/src/main/assets/www"
           cp app/index.html "$ROOT/app/src/main/assets/www/index.html"
           cmp -s app/index.html "$ROOT/app/src/main/assets/www/index.html"
+          # Replace the legacy wrapper's Moyers test with the audited v2.3 policy test.
+          cp tests/moyers-v23.test.cjs "$ROOT/tests/moyers.test.cjs"
+          python3 native/android/harden_android.py "$ROOT"
+          python3 native/android/test_hardening.py "$ROOT"
+          bash tests/android-v23-static.sh "$ROOT"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('source/OrtoGestion-Pro-Android/app/build.gradle.kts')
+          s = p.read_text(encoding='utf-8')
+          s, n1 = re.subn(r'versionCode\s*=\s*\d+', 'versionCode = 23', s, count=1)
+          s, n2 = re.subn(r'versionName\s*=\s*"[^"]+"', 'versionName = "2.3.0"', s, count=1)
+          if n1 != 1 or n2 != 1:
+              raise SystemExit('No se pudo alinear versionCode/versionName Android a v2.3')
+          s = re.sub(r'\s*applicationIdSuffix\s*=\s*"[^"]+"', '', s)
+          p.write_text(s, encoding='utf-8')
+          PY
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
@@ -57,8 +101,38 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v6
         with:
-          name: OrtoGestion-Pro-2.1-debug-apk
+          name: OrtoGestion-Pro-2.3-debug-apk
           path: source/OrtoGestion-Pro-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
 
+      - name: Diagnose Android emulator host
+        run: |
+          set +e
+          echo '=== Runner ==='
+          lsb_release -a || true
+          echo '=== KVM ==='
+          ls -l /dev/kvm || true
+          emulator -accel-check || true
+          echo '=== Emulator ==='
+          emulator -version || true
+          adb devices -l || true
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          disable-linux-hw-accel: auto
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: cd source/OrtoGestion-Pro-Android && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
