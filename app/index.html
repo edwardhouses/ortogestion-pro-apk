@@ -1218,11 +1218,11 @@ function showAppDialog(options={}){
     input.hidden=type!=='prompt';input.value=options.value??'';input.type=options.inputType||'text';input.placeholder=options.placeholder||'';
     cancel.hidden=type==='alert';cancel.textContent='Cancelar';ok.textContent=type==='confirm'?'Confirmar':'Aceptar';
     root.hidden=false;root.setAttribute('aria-hidden','false');
-    const finish=value=>{if(settled)return;settled=true;root.hidden=true;root.setAttribute('aria-hidden','true');ok.removeEventListener('click',accept);cancel.removeEventListener('click',reject);x.removeEventListener('click',reject);root.removeEventListener('keydown',keyHandler);document.body.style.overflow='';try{previous?.focus?.();}catch(_){}resolve(value);};
+    const finish=value=>{if(settled)return;settled=true;root.hidden=true;root.setAttribute('aria-hidden','true');ok.removeEventListener('click',accept);cancel.removeEventListener('click',reject);x?.removeEventListener?.('click',reject);root.removeEventListener('keydown',keyHandler);document.body.style.overflow='';try{previous?.focus?.();}catch(_){}resolve(value);};
     const accept=()=>finish(type==='prompt'?input.value:type==='confirm'?true:true);
     const reject=()=>finish(type==='prompt'||type==='confirm'?null:false);
     const keyHandler=e=>{if(e.key==='Escape'){e.preventDefault();reject();}else if(e.key==='Enter'&&type==='prompt'){e.preventDefault();accept();}};
-    ok.addEventListener('click',accept);cancel.addEventListener('click',reject);x.addEventListener('click',reject);root.addEventListener('keydown',keyHandler);
+    ok.addEventListener('click',accept);cancel.addEventListener('click',reject);x?.addEventListener?.('click',reject);root.addEventListener('keydown',keyHandler);
     (type==='prompt'?input:ok).focus();document.body.style.overflow='hidden';
   });
   const queued=_appDialogQueue.then(run,run);_appDialogQueue=queued.then(()=>undefined,()=>undefined);return queued;
@@ -2073,11 +2073,11 @@ function renderAlertas(){
     if(!p.consentTrat||!p.consentDatos)add(2,'Falta consentimiento informado o de datos');
     if(!p.tutor&&p.nacimiento&&age(p.nacimiento)<18)add(2,'Paciente menor sin tutor registrado');
   });
-    try{var __uM='';try{__uM=SafeStorage.getItem('orto_ultimo_respaldo')||'';}catch(e){}var __uN='';try{__uN=SafeStorage.getItem(KEY_NUBE_ULTIMA)||'';}catch(e){}var __u=[__uM,__uN].filter(Boolean).sort().pop()||'';if(!__u)L.push({nivel:2,p:null,txt:'Nunca has descargado un respaldo.'});else{var __dB=dias(__u.slice(0,10));if(__dB>7)L.push({nivel:2,p:null,txt:'Sin respaldo desde hace '+__dB+' días (último: '+fmt(__u.slice(0,10))+').'});}}catch(e){}
+    try{var __uM='';try{__uM=SafeStorage.getItem('orto_ultimo_respaldo')||'';}catch(e){}var __uN='';try{__uN=SafeStorage.getItem(KEY_NUBE_ULTIMA)||'';}catch(e){}var __u=[__uM,__uN].filter(Boolean).sort().pop()||'';if(!__u)L.push({nivel:2,p:null,txt:'Nunca has generado un respaldo desde esta instalación.'});else{var __dB=dias(__u.slice(0,10));if(__dB>7)L.push({nivel:2,p:null,txt:'Último respaldo generado hace '+__dB+' días (fecha: '+fmt(__u.slice(0,10))+').'});}}catch(e){}
   L.sort((a,b)=>b.nivel-a.nivel);
   document.getElementById('alert-count').textContent=L.length;
   const col={3:'#ef4444',2:'#f59e0b',1:'#3b82f6'};
-  document.getElementById('alertas').innerHTML=L.length?L.map(a=>`<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-top:1px solid #e2e8f0"><span style="width:9px;height:9px;border-radius:50%;background:${col[a.nivel]};flex-shrink:0"></span><div style="flex:1;font-size:.85rem"><b>${esc(a.p?a.p.nombre:'Respaldo')}</b><br><span style="color:#64748b">${esc(a.txt)}</span></div>${a.p?`<button class="link-btn" data-alert="${esc(a.p.id)}">Abrir →</button>`:''}</div>`).join(''):'<div class="empty">Sin alertas 🎉</div>';
+  document.getElementById('alertas').innerHTML=L.length?L.map(a=>`<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-top:1px solid #e2e8f0"><span style="width:9px;height:9px;border-radius:50%;background:${col[a.nivel]};flex-shrink:0"></span><div style="flex:1;font-size:.85rem"><b>${esc(a.p?a.p.nombre:'Respaldo generado')}</b><br><span style="color:#64748b">${esc(a.txt)}</span></div>${a.p?`<button class="link-btn" data-alert="${esc(a.p.id)}">Abrir →</button>`:''}</div>`).join(''):'<div class="empty">Sin alertas 🎉</div>';
   document.querySelectorAll('[data-alert]').forEach(b=>b.addEventListener('click',()=>openFicha(b.dataset.alert)));
   const fc=document.getElementById('finAlertasCard'),fa=document.getElementById('finAlertas');
   if(F.length){fc.style.display='';fa.innerHTML=F.map(a=>`<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-top:1px solid #e2e8f0"><span style="width:9px;height:9px;border-radius:50%;background:#64748b;flex-shrink:0"></span><div style="flex:1;font-size:.85rem"><b>${esc(a.p.nombre)}</b><br><span style="color:#64748b">${esc(a.txt)}</span></div><button class="link-btn" data-alert="${esc(a.p.id)}">Abrir →</button></div>`).join('');fa.querySelectorAll('[data-alert]').forEach(b=>b.addEventListener('click',()=>openFicha(b.dataset.alert)));}else fc.style.display='none';
