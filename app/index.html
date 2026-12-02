@@ -266,6 +266,8 @@ tr:hover td{background:#f8fafc}
    grande confirmado en SweetCostPro v2.0.39 (no el chiquito del
    Generator): ventana al contenido, opciones 1.08rem, mínimo 48px. */
 .og-sel{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.app-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.app-dialog-x{display:flex;align-items:center;justify-content:center;padding:0;min-height:0;width:40px;height:40px;flex-shrink:0;border-radius:50%;border:0;background:transparent;font-size:1.25rem;line-height:1;cursor:pointer;color:inherit}
 .og-pick-btn{width:100%;padding:.5rem .75rem;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:.9rem;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;box-sizing:border-box}
 .og-pick-btn:disabled{opacity:.55;cursor:default}
 .og-pick-btn.og-pick-inline{width:auto;min-width:120px;flex:none}
@@ -289,7 +291,7 @@ tr:hover td{background:#f8fafc}
 <!-- Diálogo de aplicación (sustituye los diálogos nativos del navegador/WebView) -->
 <div id="appDialogModal" class="app-dialog-backdrop" hidden aria-hidden="true">
   <section class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
-    <h2 id="appDialogTitle">OrtoGestión Pro</h2>
+    <div class="app-dialog-head"><h2 id="appDialogTitle">OrtoGestión Pro</h2><button id="appDialogX" class="app-dialog-x" type="button" aria-label="Cerrar">✕</button></div>
     <p id="appDialogMessage"></p>
     <input id="appDialogInput" type="text" autocomplete="off" hidden>
     <div class="app-dialog-actions">
@@ -1207,7 +1209,7 @@ function showAppDialog(options={}){
     const title=document.getElementById('appDialogTitle');
     const message=document.getElementById('appDialogMessage');
     const input=document.getElementById('appDialogInput');
-    const cancel=document.getElementById('appDialogCancel');
+    const cancel=document.getElementById('appDialogCancel');const x=document.getElementById('appDialogX');
     const ok=document.getElementById('appDialogOk');
     const type=options.type||'alert';let settled=false;
     const previous=document.activeElement;
@@ -1216,11 +1218,11 @@ function showAppDialog(options={}){
     input.hidden=type!=='prompt';input.value=options.value??'';input.type=options.inputType||'text';input.placeholder=options.placeholder||'';
     cancel.hidden=type==='alert';cancel.textContent='Cancelar';ok.textContent=type==='confirm'?'Confirmar':'Aceptar';
     root.hidden=false;root.setAttribute('aria-hidden','false');
-    const finish=value=>{if(settled)return;settled=true;root.hidden=true;root.setAttribute('aria-hidden','true');ok.removeEventListener('click',accept);cancel.removeEventListener('click',reject);root.removeEventListener('keydown',keyHandler);document.body.style.overflow='';try{previous?.focus?.();}catch(_){}resolve(value);};
+    const finish=value=>{if(settled)return;settled=true;root.hidden=true;root.setAttribute('aria-hidden','true');ok.removeEventListener('click',accept);cancel.removeEventListener('click',reject);x.removeEventListener('click',reject);root.removeEventListener('keydown',keyHandler);document.body.style.overflow='';try{previous?.focus?.();}catch(_){}resolve(value);};
     const accept=()=>finish(type==='prompt'?input.value:type==='confirm'?true:true);
     const reject=()=>finish(type==='prompt'||type==='confirm'?null:false);
     const keyHandler=e=>{if(e.key==='Escape'){e.preventDefault();reject();}else if(e.key==='Enter'&&type==='prompt'){e.preventDefault();accept();}};
-    ok.addEventListener('click',accept);cancel.addEventListener('click',reject);root.addEventListener('keydown',keyHandler);
+    ok.addEventListener('click',accept);cancel.addEventListener('click',reject);x.addEventListener('click',reject);root.addEventListener('keydown',keyHandler);
     (type==='prompt'?input:ok).focus();document.body.style.overflow='hidden';
   });
   const queued=_appDialogQueue.then(run,run);_appDialogQueue=queued.then(()=>undefined,()=>undefined);return queued;
@@ -1873,7 +1875,7 @@ async function save(){await saveData(data);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function uid(){return 'id_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function age(n){if(!n)return'—';const t=new Date(),b=new Date(n);let a=t.getFullYear()-b.getFullYear();const m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a;}
-function fmt(iso){if(!iso)return'—';return new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'});}
+function fmt(iso){if(!iso)return'—';var p=String(iso).slice(0,10).split('-');if(p.length!==3||p[0].length!==4||p[1].length!==2||p[2].length!==2)return'—';return p[2]+'/'+p[1]+'/'+p[0];}
 function badge(e){const m={activo:'badge-activo',retencion:'badge-retencion',terminado:'badge-terminado',abandono:'badge-abandono'};const l={activo:'Activo',retencion:'Retención',terminado:'Terminado',abandono:'Abandono'};return `<span class="badge ${m[e]||''}">${l[e]||esc(e)}</span>`;}
 function initials(name){return (name||'?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();}
 function getP(id){return (data&&data.pacientes||[]).find(p=>p.id===id);}
@@ -2071,10 +2073,11 @@ function renderAlertas(){
     if(!p.consentTrat||!p.consentDatos)add(2,'Falta consentimiento informado o de datos');
     if(!p.tutor&&p.nacimiento&&age(p.nacimiento)<18)add(2,'Paciente menor sin tutor registrado');
   });
+    try{var __uM='';try{__uM=SafeStorage.getItem('orto_ultimo_respaldo')||'';}catch(e){}var __uN='';try{__uN=SafeStorage.getItem(KEY_NUBE_ULTIMA)||'';}catch(e){}var __u=[__uM,__uN].filter(Boolean).sort().pop()||'';if(!__u)L.push({nivel:2,p:null,txt:'Nunca has descargado un respaldo.'});else{var __dB=dias(__u.slice(0,10));if(__dB>7)L.push({nivel:2,p:null,txt:'Sin respaldo desde hace '+__dB+' días (último: '+fmt(__u.slice(0,10))+').'});}}catch(e){}
   L.sort((a,b)=>b.nivel-a.nivel);
   document.getElementById('alert-count').textContent=L.length;
   const col={3:'#ef4444',2:'#f59e0b',1:'#3b82f6'};
-  document.getElementById('alertas').innerHTML=L.length?L.map(a=>`<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-top:1px solid #e2e8f0"><span style="width:9px;height:9px;border-radius:50%;background:${col[a.nivel]};flex-shrink:0"></span><div style="flex:1;font-size:.85rem"><b>${esc(a.p.nombre)}</b><br><span style="color:#64748b">${esc(a.txt)}</span></div><button class="link-btn" data-alert="${esc(a.p.id)}">Abrir →</button></div>`).join(''):'<div class="empty">Sin alertas 🎉</div>';
+  document.getElementById('alertas').innerHTML=L.length?L.map(a=>`<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-top:1px solid #e2e8f0"><span style="width:9px;height:9px;border-radius:50%;background:${col[a.nivel]};flex-shrink:0"></span><div style="flex:1;font-size:.85rem"><b>${esc(a.p?a.p.nombre:'Respaldo')}</b><br><span style="color:#64748b">${esc(a.txt)}</span></div>${a.p?`<button class="link-btn" data-alert="${esc(a.p.id)}">Abrir →</button>`:''}</div>`).join(''):'<div class="empty">Sin alertas 🎉</div>';
   document.querySelectorAll('[data-alert]').forEach(b=>b.addEventListener('click',()=>openFicha(b.dataset.alert)));
   const fc=document.getElementById('finAlertasCard'),fa=document.getElementById('finAlertas');
   if(F.length){fc.style.display='';fa.innerHTML=F.map(a=>`<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-top:1px solid #e2e8f0"><span style="width:9px;height:9px;border-radius:50%;background:#64748b;flex-shrink:0"></span><div style="flex:1;font-size:.85rem"><b>${esc(a.p.nombre)}</b><br><span style="color:#64748b">${esc(a.txt)}</span></div><button class="link-btn" data-alert="${esc(a.p.id)}">Abrir →</button></div>`).join('');fa.querySelectorAll('[data-alert]').forEach(b=>b.addEventListener('click',()=>openFicha(b.dataset.alert)));}else fc.style.display='none';
@@ -2370,7 +2373,7 @@ function renderConfig(){document.getElementById('cfgDiasActivo').value=CONFIG.di
 
 /* Export/Import */
 async function backupKeyFromPassword(password,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
-async function exportAll(){if(!canManageUsers()||!cryptoKey){showAppAlert('Solo ortodoncista, administración o administrador pueden exportar datos.');return;}const pass=await showAppDialog({type:'prompt',message:'Crea una contraseña exclusiva para este respaldo cifrado (mínimo 12 caracteres). No se puede recuperar si la pierdes.',inputType:'password'});if(pass===null)return;if(pass.length<12){showAppAlert('La contraseña del respaldo debe tener al menos 12 caracteres.');return;}const pass2=await showAppDialog({type:'prompt',message:'Repite la contraseña del respaldo.',inputType:'password'});if(pass!==pass2){showAppAlert('Las contraseñas no coinciden.');return;}const payload={appVersion:APP_VERSION,schema:SCHEMA_VERSION,exportedAt:new Date().toISOString(),exportedBy:currentUser.user,data,audit:getAuditChain(),config:CONFIG};const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await backupKeyFromPassword(pass,salt);const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));const envelope={format:'OrtoGestionEncryptedBackup',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:b64uFromBytes(salt),iv:b64uFromBytes(iv),ciphertext:b64uFromBytes(new Uint8Array(ciphertext))};const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ortogestion_backup_cifrado_'+new Date().toISOString().slice(0,10)+'.ogbackup';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);await appendAudit('export_backup',null,{pacientes:(data.pacientes||[]).length,cifrado:true});}
+async function exportAll(){if(!canManageUsers()||!cryptoKey){showAppAlert('Solo ortodoncista, administración o administrador pueden exportar datos.');return;}const pass=await showAppDialog({type:'prompt',message:'Crea una contraseña exclusiva para este respaldo cifrado (mínimo 12 caracteres). No se puede recuperar si la pierdes.',inputType:'password'});if(pass===null)return;if(pass.length<12){showAppAlert('La contraseña del respaldo debe tener al menos 12 caracteres.');return;}const pass2=await showAppDialog({type:'prompt',message:'Repite la contraseña del respaldo.',inputType:'password'});if(pass!==pass2){showAppAlert('Las contraseñas no coinciden.');return;}const payload={appVersion:APP_VERSION,schema:SCHEMA_VERSION,exportedAt:new Date().toISOString(),exportedBy:currentUser.user,data,audit:getAuditChain(),config:CONFIG};const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const key=await backupKeyFromPassword(pass,salt);const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(payload)));const envelope={format:'OrtoGestionEncryptedBackup',version:1,kdf:'PBKDF2-SHA256',iterations:310000,cipher:'AES-256-GCM',salt:b64uFromBytes(salt),iv:b64uFromBytes(iv),ciphertext:b64uFromBytes(new Uint8Array(ciphertext))};const blob=new Blob([JSON.stringify(envelope)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ortogestion_backup_cifrado_'+new Date().toISOString().slice(0,10)+'.ogbackup';a.click();try{SafeStorage.setItem('orto_ultimo_respaldo',new Date().toISOString());}catch(e){}setTimeout(()=>URL.revokeObjectURL(a.href),1500);await appendAudit('export_backup',null,{pacientes:(data.pacientes||[]).length,cifrado:true});}
 async function importAll(file){let backupWasEncrypted=false;if(!canManageUsers()){showAppAlert('Solo ortodoncista, administración o administrador pueden restaurar respaldos.');return;}const text=await file.text();let parsed;try{parsed=JSON.parse(text);}catch(e){showAppAlert('Archivo no válido.');return;}if(parsed&&parsed.format==='OrtoGestionEncryptedBackup'){backupWasEncrypted=true;try{const pass=await showAppDialog({type:'prompt',message:'Introduce la contraseña del respaldo.',inputType:'password'});if(pass===null)return;const key=await backupKeyFromPassword(pass,b64uToBytes(parsed.salt));const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64uToBytes(parsed.iv)},key,b64uToBytes(parsed.ciphertext));parsed=JSON.parse(new TextDecoder().decode(plain));}catch(e){showAppAlert('No se pudo descifrar el respaldo. Comprueba la contraseña y la integridad del archivo.');return;}}else{if(!await showAppDialog({type:'confirm',message:'Este respaldo parece estar en formato antiguo SIN CIFRAR. Contiene datos sanitarios legibles. Impórtalo solo si procede de una fuente confiable y protégelo después. ¿Continuar?'}))return;}await aplicarRespaldoParsed(parsed,backupWasEncrypted);}
 async function aplicarRespaldoParsed(parsed,backupWasEncrypted){
   if(!parsed||parsed.schema!==SCHEMA_VERSION){showAppAlert('Respaldo incompatible: esta versión solo restaura copias con esquema '+SCHEMA_VERSION+'. No se modificó la base actual.');return;}
