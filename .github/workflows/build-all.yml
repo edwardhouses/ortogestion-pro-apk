@@ -107,9 +107,24 @@ jobs:
         working-directory: source/OrtoGestion-Pro-Android
         run: bash tests/run-tests.sh
 
-      - name: Build debug APK
+      - name: Build debug APK (retry transient repository errors)
         working-directory: source/OrtoGestion-Pro-Android
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        shell: bash
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3 4; do
+            echo "Build APK attempt $attempt/4"
+            if gradle --no-daemon --stacktrace :app:assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle failed; waiting ${delay}s before retry (e.g. Maven HTTP 429)."
+              sleep "$delay"
+            fi
+          done
+          echo "APK build failed after 4 attempts."
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v6
